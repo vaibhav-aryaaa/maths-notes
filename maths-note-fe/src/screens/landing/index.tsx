@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMantineColorScheme } from '@mantine/core';
 import { LogIn } from 'lucide-react';
 import CursorGrid from '@/components/CursorGrid';
@@ -13,6 +14,14 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
     const gridColor = colorScheme === 'dark' ? '#ffffff' : '#1c1917';
     const loopRibbonColor = colorScheme === 'dark' ? '#1c1917' : '#f5f5f4';
     const loopTextColor = colorScheme === 'dark' ? '#ffffff' : '#1c1917';
+
+    // Fire-and-forget wake-up ping to unauthenticated root health route (GET /)
+    useEffect(() => {
+        const apiHost = import.meta.env.VITE_API_URL || 'http://localhost:8900';
+        fetch(`${apiHost}/`, { method: 'GET' }).catch(() => {
+            // Silent ignore: wake-up ping must never block or surface errors on Landing
+        });
+    }, []);
 
     const handleStartGuest = () => {
         onStartGuest?.();

@@ -26,23 +26,10 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { 
-    fetchFolders, 
-    fetchCanvasesMetadata, 
-    createFolder, 
-    createCanvas, 
-    updateFolder, 
-    updateCanvas, 
-    deleteFolder, 
-    deleteCanvas, 
-    fetchTrash, 
-    restoreFolder, 
-    restoreCanvas, 
-    permanentlyDeleteFolder, 
-    permanentlyDeleteCanvas,
     type Folder, 
     type CanvasMetadata,
-    type TrashData
 } from '@/lib/canvasesApi';
+import { useLibraryData } from '@/lib/LibraryDataContext';
 import { useSolveHistory } from '@/hooks/useSolveHistory';
 import { useAuth } from '@/lib/AuthProvider';
 import { FolderFloat } from '@/components/FolderFloat';
@@ -54,10 +41,27 @@ export default function LibraryScreen() {
     const { colorScheme, toggleColorScheme } = useMantineColorScheme();
     const { clearHistory } = useSolveHistory();
     const { user, status } = useAuth();
-
-    const [folders, setFolders] = useState<Folder[]>([]);
-    const [canvases, setCanvases] = useState<CanvasMetadata[]>([]);
-    const [loadingData, setLoadingData] = useState(true);
+    const {
+        folders,
+        canvases,
+        status: dataStatus,
+        isSlow,
+        refreshError,
+        refresh,
+        createFolder: storeCreateFolder,
+        renameFolder: storeRenameFolder,
+        trashFolder: storeTrashFolder,
+        createCanvas: storeCreateCanvas,
+        renameCanvas: storeRenameCanvas,
+        trashCanvas: storeTrashCanvas,
+        trashData,
+        trashStatus,
+        refreshTrash,
+        restoreFolder: storeRestoreFolder,
+        restoreCanvas: storeRestoreCanvas,
+        permanentlyDeleteFolder: storePermanentlyDeleteFolder,
+        permanentlyDeleteCanvas: storePermanentlyDeleteCanvas,
+    } = useLibraryData();
 
     // Active folder scope
     const currentFolderId = routeFolderId || null;
@@ -109,8 +113,6 @@ export default function LibraryScreen() {
 
     // Trash View
     const [activeTab, setActiveTab] = useState<'all' | 'trash'>('all');
-    const [trashData, setTrashData] = useState<TrashData>({ folders: [], canvases: [] });
-    const [loadingTrash, setLoadingTrash] = useState(false);
 
     // 1. Auth Gate: Redirect to landing page only when truly signed out
     useEffect(() => {
@@ -119,41 +121,12 @@ export default function LibraryScreen() {
         }
     }, [status, navigate]);
 
+    // Fetch trash lazily when Trash tab is opened
     useEffect(() => {
-        if (!user || status !== 'signedIn') return;
-        let isMounted = true;
-        if (activeTab === 'all') {
-            Promise.all([
-                fetchFolders(),
-                fetchCanvasesMetadata(currentFolderId),
-            ]).then(([fetchedFolders, fetchedCanvases]) => {
-                if (isMounted) {
-                    setFolders(fetchedFolders);
-                    setCanvases(fetchedCanvases);
-                    setLoadingData(false);
-                }
-            }).catch(err => {
-                console.error(err);
-                if (isMounted) setLoadingData(false);
-            });
-        } else {
-            Promise.resolve().then(() => {
-                if (isMounted) setLoadingTrash(true);
-            });
-            fetchTrash().then(data => {
-                if (isMounted) {
-                    setTrashData(data);
-                    setLoadingTrash(false);
-                }
-            }).catch(err => {
-                console.error(err);
-                if (isMounted) setLoadingTrash(false);
-            });
+        if (activeTab === 'trash' && user && status === 'signedIn' && trashStatus === 'idle') {
+            void refreshTrash();
         }
-        return () => {
-            isMounted = false;
-        };
-    }, [user, status, currentFolderId, activeTab]);
+    }, [activeTab, user, status, trashStatus, refreshTrash]);
 
     // Find current folder metadata for breadcrumb
     const currentFolder = useMemo(() => {
@@ -169,13 +142,15 @@ export default function LibraryScreen() {
     }, [folders, currentFolderId, searchQuery]);
 
     const filteredCanvases = useMemo(() => {
-        let list = canvases;
+        let list = currentFolderId
+            ? canvases.filter(c => c.folder_id === currentFolderId)
+            : canvases;
         if (showFavoritesOnly) {
             list = list.filter(c => favorites.includes(c.id));
         }
         if (!searchQuery.trim()) return list;
         return list.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [canvases, searchQuery, showFavoritesOnly, favorites]);
+    }, [canvases, currentFolderId, searchQuery, showFavoritesOnly, favorites]);
 
     const sortedCanvases = useMemo(() => {
         return [...filteredCanvases].sort((a, b) => {
@@ -225,8 +200,7 @@ export default function LibraryScreen() {
         e.preventDefault();
         if (!newFolderName.trim()) return;
         try {
-            const folder = await createFolder(newFolderName.trim());
-            setFolders(prev => [...prev, folder]);
+            const folder = await storeCreateFolder(newFolderName.trim());
             setNewFolderName('');
             setCreateFolderModalOpen(false);
             notifications.show({
@@ -247,7 +221,7 @@ export default function LibraryScreen() {
         e.preventDefault();
         const name = newCanvasName.trim() || 'Untitled Notebook';
         try {
-            const newCanvas = await createCanvas({
+            const newCanvas = await storeCreateCanvas({
                 name,
                 folder_id: currentFolderId,
             });
@@ -277,11 +251,9 @@ export default function LibraryScreen() {
         }
         try {
             if (type === 'folder') {
-                await updateFolder(id, editingName.trim());
-                setFolders(prev => prev.map(f => f.id === id ? { ...f, name: editingName.trim() } : f));
+                await storeRenameFolder(id, editingName.trim());
             } else {
-                await updateCanvas(id, { name: editingName.trim() });
-                setCanvases(prev => prev.map(c => c.id === id ? { ...c, name: editingName.trim() } : c));
+                await storeRenameCanvas(id, editingName.trim());
             }
             notifications.show({
                 title: 'Renamed',
@@ -302,8 +274,7 @@ export default function LibraryScreen() {
     const handleDeleteFolder = async (folder: Folder, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
         try {
-            await deleteFolder(folder.id);
-            setFolders(prev => prev.filter(f => f.id !== folder.id));
+            await storeTrashFolder(folder.id);
             notifications.show({
                 title: 'Folder moved to trash',
                 message: `"${folder.name}" moved to trash. Any notebooks inside are moved to root.`,
@@ -321,8 +292,7 @@ export default function LibraryScreen() {
     const handleDeleteCanvas = async (canvas: CanvasMetadata, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
         try {
-            await deleteCanvas(canvas.id);
-            setCanvases(prev => prev.filter(c => c.id !== canvas.id));
+            await storeTrashCanvas(canvas.id);
             notifications.show({
                 title: 'Notebook moved to trash',
                 message: `"${canvas.name}" was moved to trash.`,
@@ -340,11 +310,7 @@ export default function LibraryScreen() {
     // Trash actions
     const handleRestoreFolder = async (folderId: string) => {
         try {
-            await restoreFolder(folderId);
-            setTrashData(prev => ({
-                ...prev,
-                folders: prev.folders.filter(f => f.id !== folderId),
-            }));
+            await storeRestoreFolder(folderId);
             notifications.show({
                 title: 'Folder restored',
                 message: 'Folder has been restored to your library.',
@@ -361,11 +327,7 @@ export default function LibraryScreen() {
 
     const handleRestoreCanvas = async (canvasId: string) => {
         try {
-            await restoreCanvas(canvasId);
-            setTrashData(prev => ({
-                ...prev,
-                canvases: prev.canvases.filter(c => c.id !== canvasId),
-            }));
+            await storeRestoreCanvas(canvasId);
             notifications.show({
                 title: 'Notebook restored',
                 message: 'Notebook has been restored to your library.',
@@ -382,11 +344,7 @@ export default function LibraryScreen() {
 
     const handlePermanentDeleteFolder = async (folderId: string) => {
         try {
-            await permanentlyDeleteFolder(folderId);
-            setTrashData(prev => ({
-                ...prev,
-                folders: prev.folders.filter(f => f.id !== folderId),
-            }));
+            await storePermanentlyDeleteFolder(folderId);
             notifications.show({
                 title: 'Folder deleted forever',
                 message: 'Folder was permanently removed.',
@@ -403,11 +361,7 @@ export default function LibraryScreen() {
 
     const handlePermanentDeleteCanvas = async (canvasId: string) => {
         try {
-            await permanentlyDeleteCanvas(canvasId);
-            setTrashData(prev => ({
-                ...prev,
-                canvases: prev.canvases.filter(c => c.id !== canvasId),
-            }));
+            await storePermanentlyDeleteCanvas(canvasId);
             notifications.show({
                 title: 'Notebook deleted forever',
                 message: 'Notebook was permanently deleted.',
@@ -534,10 +488,24 @@ export default function LibraryScreen() {
                     </div>
                 )}
 
+                {/* Cached refresh failure banner */}
+                {refreshError && dataStatus === 'ready' && (
+                    <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs">
+                        <span>Couldn&apos;t refresh. Showing saved list.</span>
+                        <button
+                            type="button"
+                            onClick={() => void refresh()}
+                            className="font-semibold underline hover:opacity-80 cursor-pointer bg-transparent border-none p-0 text-inherit"
+                        >
+                            Try again
+                        </button>
+                    </div>
+                )}
+
                 {/* Content View */}
                 {activeTab === 'all' ? (
-                    loadingData ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse">
+                    dataStatus === 'loading' || dataStatus === 'idle' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse" data-testid="library-skeleton">
                             {[...Array(6)].map((_, i) => (
                                 <div key={i} className="flex flex-col gap-2">
                                     <div className="aspect-[4/3] w-full rounded-xl bg-stone-200 dark:bg-stone-800/80 border border-stone-300/40 dark:border-stone-700/40" />
@@ -545,6 +513,43 @@ export default function LibraryScreen() {
                                     <div className="h-3 w-1/2 bg-stone-200/70 dark:bg-stone-800/50 rounded" />
                                 </div>
                             ))}
+                        </div>
+                    ) : dataStatus === 'error' ? (
+                        <div className="flex flex-col items-center justify-center p-12 border border-dashed border-red-300 dark:border-red-900/50 rounded-3xl bg-white/50 dark:bg-[#121214]/50 text-center" role="alert">
+                            <div className="p-4 rounded-full bg-red-500/10 text-red-500 mb-3">
+                                <AlertCircle size={28} />
+                            </div>
+                            <h3 className="text-base font-bold text-stone-900 dark:text-white mb-1">
+                                Couldn&apos;t load your library
+                            </h3>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
+                                The server may be waking up or unreachable. Please try again.
+                            </p>
+                            <Button
+                                onClick={() => void refresh()}
+                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
+                            >
+                                Try again
+                            </Button>
+                        </div>
+                    ) : currentFolderId && !currentFolder ? (
+                        <div className="flex flex-col items-center justify-center p-12 border border-dashed border-stone-300 dark:border-stone-800 rounded-3xl bg-white/50 dark:bg-[#121214]/50 text-center">
+                            <div className="p-4 rounded-full bg-stone-500/10 text-stone-500 mb-3">
+                                <FolderIcon size={28} />
+                            </div>
+                            <h3 className="text-base font-bold text-stone-900 dark:text-white mb-1">
+                                Folder not found
+                            </h3>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
+                                This folder may have been deleted or the link is incorrect.
+                            </p>
+                            <Button
+                                leftSection={<ArrowLeft size={15} />}
+                                onClick={() => navigate('/library')}
+                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
+                            >
+                                Back to Library
+                            </Button>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-6">
@@ -626,10 +631,10 @@ export default function LibraryScreen() {
                                                                         <Menu.Target>
                                                                             <button
                                                                                 onClick={(e) => e.stopPropagation()}
-                                                                                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/50 dark:hover:bg-white/10 transition-colors border-none bg-transparent cursor-pointer"
+                                                                                className="w-6 h-6 flex items-center justify-center rounded-full text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-white/10 transition-colors border-none bg-transparent cursor-pointer"
                                                                                 aria-label="Folder actions"
                                                                             >
-                                                                                <MoreVertical size={14} />
+                                                                                <MoreVertical size={13} />
                                                                             </button>
                                                                         </Menu.Target>
                                                                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border-stone-200 dark:border-stone-800 text-xs shadow-xl z-50">
@@ -977,9 +982,22 @@ export default function LibraryScreen() {
                     )
                 ) : (
                     /* Trash View */
-                    loadingTrash ? (
+                    trashStatus === 'loading' || trashStatus === 'idle' ? (
                         <div className="flex h-64 w-full items-center justify-center">
                             <Loader color="red" />
+                        </div>
+                    ) : trashStatus === 'error' ? (
+                        <div className="flex flex-col items-center justify-center p-12 border border-dashed border-red-300 dark:border-red-900/50 rounded-3xl text-center" role="alert">
+                            <AlertCircle size={32} className="text-red-500 mb-2" />
+                            <h3 className="text-sm font-bold text-stone-900 dark:text-white mb-1">Couldn&apos;t load trash</h3>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">Please check your connection and try again.</p>
+                            <Button
+                                size="xs"
+                                onClick={() => void refreshTrash()}
+                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs border-none cursor-pointer"
+                            >
+                                Try again
+                            </Button>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-6">
@@ -1174,6 +1192,15 @@ export default function LibraryScreen() {
                     </div>
                 </form>
             </Modal>
+            {/* Non-blocking slow server notice (same styling as Task 70A) */}
+            {isSlow && (
+                <div
+                    role="alert"
+                    className="fixed bottom-4 right-4 z-50 rounded-[var(--lib-radius-sm)] bg-[var(--lib-bg-surface)] text-[var(--lib-text-secondary)] border border-[var(--lib-border)] px-3 py-2 text-xs shadow-md animate-fade-in"
+                >
+                    Waking up the server, this can take a few seconds.
+                </div>
+            )}
         </div>
     );
 }

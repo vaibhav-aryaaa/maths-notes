@@ -503,11 +503,11 @@ export const FolderFloat: React.FC<FolderFloatProps> = ({
 
         {/* Front flap with label */}
         <span
-          className="absolute right-0 bottom-0 left-0 z-[2] box-border flex h-[76%] flex-col justify-end gap-[4px] px-4 py-3.5 [border-radius:var(--ff-r)] [background:linear-gradient(180deg,color-mix(in_srgb,var(--ff-front)_92%,#fff),var(--ff-front)_60%)] [color:var(--ff-label)] shadow-[0_-8px_20px_rgba(0,0,0,0.22)] [transform:perspective(600px)_rotateX(calc(-1*var(--ff-rest)))] [transform-origin:50%_100%] [transition:transform_var(--ff-open)_var(--ff-ease-out)] group-data-[open]:[transform:perspective(600px)_rotateX(calc(-1*var(--ff-angle)))] motion-reduce:group-data-[open]:[transform:perspective(600px)_rotateX(calc(-1*var(--ff-rest)))] motion-reduce:[transition:opacity_200ms_ease]"
+          className="absolute right-0 bottom-0 left-0 z-[2] box-border flex h-[76%] flex-col justify-end gap-[4px] px-4 pt-3 pb-5.5 [border-radius:var(--ff-r)] [background:linear-gradient(180deg,color-mix(in_srgb,var(--ff-front)_92%,#fff),var(--ff-front)_60%)] [color:var(--ff-label)] shadow-[0_-8px_20px_rgba(0,0,0,0.22)] [transform:perspective(600px)_rotateX(calc(-1*var(--ff-rest)))] [transform-origin:50%_100%] [transition:transform_var(--ff-open)_var(--ff-ease-out)] group-data-[open]:[transform:perspective(600px)_rotateX(calc(-1*var(--ff-angle)))] motion-reduce:group-data-[open]:[transform:perspective(600px)_rotateX(calc(-1*var(--ff-rest)))] motion-reduce:[transition:opacity_200ms_ease]"
           aria-hidden="true"
         >
-          <span className="text-[13px] font-bold tracking-tight truncate pr-6">{label}</span>
-          <span className="text-[11px] opacity-70 font-sans">{sub}</span>
+          <span className="text-[13px] font-bold tracking-tight truncate leading-tight pr-6">{label}</span>
+          <span className="text-[11px] opacity-70 font-sans leading-normal">{sub}</span>
         </span>
 
         {/* Click target for entire flap */}
@@ -528,9 +528,9 @@ export const FolderFloat: React.FC<FolderFloatProps> = ({
           }}
         />
 
-        {/* Optional 3-dots actions menu pinned top-right */}
+        {/* Optional 3-dots actions menu pinned top-right, offset outside folder flap */}
         {actionsMenu && (
-          <div className="absolute top-1.5 right-1.5 z-[4] pointer-events-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute -top-1.5 -right-2 z-[4] pointer-events-auto" onClick={(e) => e.stopPropagation()}>
             {actionsMenu}
           </div>
         )}

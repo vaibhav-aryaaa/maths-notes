@@ -1,0 +1,543 @@
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import {
+    fetchFolders,
+    fetchCanvasesMetadata,
+    createFolder as apiCreateFolder,
+    updateFolder as apiUpdateFolder,
+    deleteFolder as apiDeleteFolder,
+    createCanvas as apiCreateCanvas,
+    updateCanvas as apiUpdateCanvas,
+    deleteCanvas as apiDeleteCanvas,
+    fetchTrash as apiFetchTrash,
+    restoreFolder as apiRestoreFolder,
+    restoreCanvas as apiRestoreCanvas,
+    permanentlyDeleteFolder as apiPermanentlyDeleteFolder,
+    permanentlyDeleteCanvas as apiPermanentlyDeleteCanvas,
+    type Folder,
+    type CanvasMetadata,
+    type CanvasDetail,
+    type TrashData,
+} from '@/lib/canvasesApi';
+import { useAuth } from '@/lib/AuthProvider';
+
+export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+const CACHE_KEY_PREFIX = 'solveiq_library_cache_v1_';
+const FOCUS_STALE_MS = 60_000;
+const SLOW_SERVER_MS = 3_000;
+
+interface LibraryCacheSnapshot {
+    folders: Folder[];
+    canvases: CanvasMetadata[];
+    updatedAt: number;
+}
+
+function getCacheKey(userId: string): string {
+    return `${CACHE_KEY_PREFIX}${userId}`;
+}
+
+export function readLibraryCache(userId: string): LibraryCacheSnapshot | null {
+    try {
+        const raw = localStorage.getItem(getCacheKey(userId));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (
+            parsed &&
+            Array.isArray(parsed.folders) &&
+            Array.isArray(parsed.canvases)
+        ) {
+            return {
+                folders: parsed.folders,
+                canvases: parsed.canvases,
+                updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+            };
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+export function writeLibraryCache(userId: string, folders: Folder[], canvases: CanvasMetadata[]): void {
+    try {
+        const snapshot: LibraryCacheSnapshot = {
+            folders,
+            canvases,
+            updatedAt: Date.now(),
+        };
+        localStorage.setItem(getCacheKey(userId), JSON.stringify(snapshot));
+    } catch {
+        // Ignore storage quota or serialization errors
+    }
+}
+
+export function clearLibraryCache(userId?: string): void {
+    try {
+        if (userId) {
+            localStorage.removeItem(getCacheKey(userId));
+            return;
+        }
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(CACHE_KEY_PREFIX)) {
+                keysToRemove.push(key);
+            }
+        }
+        for (const key of keysToRemove) {
+            localStorage.removeItem(key);
+        }
+    } catch {
+        // Ignore storage errors
+    }
+}
+
+function isTimeoutError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false;
+    const e = err as { code?: string; message?: string };
+    return (
+        e.code === 'ECONNABORTED' ||
+        (typeof e.message === 'string' && e.message.toLowerCase().includes('timeout'))
+    );
+}
+
+export interface LibraryDataContextValue {
+    folders: Folder[];
+    canvases: CanvasMetadata[];
+    status: LibraryStatus;
+    isRefreshing: boolean;
+    isSlow: boolean;
+    error: string | null;
+    refreshError: boolean;
+    hasCachedData: boolean;
+    refresh: () => Promise<void>;
+    createFolder: (name: string) => Promise<Folder>;
+    renameFolder: (id: string, name: string) => Promise<void>;
+    trashFolder: (id: string) => Promise<void>;
+    createCanvas: (payload: {
+        name: string;
+        folder_id?: string | null;
+        thumbnail?: string | null;
+        elements?: unknown;
+    }) => Promise<CanvasDetail>;
+    renameCanvas: (id: string, name: string) => Promise<void>;
+    moveCanvas: (id: string, folderId: string | null) => Promise<void>;
+    trashCanvas: (id: string) => Promise<void>;
+    trashData: TrashData;
+    trashStatus: LibraryStatus;
+    trashError: string | null;
+    refreshTrash: () => Promise<void>;
+    restoreFolder: (folderId: string) => Promise<void>;
+    restoreCanvas: (canvasId: string) => Promise<void>;
+    permanentlyDeleteFolder: (folderId: string) => Promise<void>;
+    permanentlyDeleteCanvas: (canvasId: string) => Promise<void>;
+}
+
+const LibraryDataContext = createContext<LibraryDataContextValue | null>(null);
+
+export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { user, status: authStatus } = useAuth();
+    const userId = authStatus === 'signedIn' && user?.id ? user.id : null;
+
+    const [folders, setFolders] = useState<Folder[]>(() => {
+        if (!userId) return [];
+        return readLibraryCache(userId)?.folders ?? [];
+    });
+    const [canvases, setCanvases] = useState<CanvasMetadata[]>(() => {
+        if (!userId) return [];
+        return readLibraryCache(userId)?.canvases ?? [];
+    });
+    const [status, setStatus] = useState<LibraryStatus>(() => {
+        if (!userId) return 'idle';
+        return readLibraryCache(userId) ? 'ready' : 'loading';
+    });
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isSlow, setIsSlow] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [refreshError, setRefreshError] = useState(false);
+    const [hasCachedData, setHasCachedData] = useState<boolean>(() => {
+        if (!userId) return false;
+        return Boolean(readLibraryCache(userId));
+    });
+
+    const [trashData, setTrashData] = useState<TrashData>({ folders: [], canvases: [] });
+    const [trashStatus, setTrashStatus] = useState<LibraryStatus>('idle');
+    const [trashError, setTrashError] = useState<string | null>(null);
+
+    const activeUserIdRef = useRef<string | null>(userId);
+    const hasDataRef = useRef<boolean>(Boolean(userId && readLibraryCache(userId)));
+    const lastFetchedAtRef = useRef<number>(0);
+    const inFlightRef = useRef<Promise<void> | null>(null);
+    const foldersRef = useRef<Folder[]>(folders);
+    const canvasesRef = useRef<CanvasMetadata[]>(canvases);
+
+    useEffect(() => {
+        foldersRef.current = folders;
+        canvasesRef.current = canvases;
+    }, [folders, canvases]);
+
+    const persistIfSignedIn = useCallback(
+        (nextFolders: Folder[], nextCanvases: CanvasMetadata[]) => {
+            if (activeUserIdRef.current) {
+                writeLibraryCache(activeUserIdRef.current, nextFolders, nextCanvases);
+            }
+        },
+        []
+    );
+
+    const refresh = useCallback(async () => {
+        const targetUserId = activeUserIdRef.current;
+        if (!targetUserId) return;
+        if (inFlightRef.current) return inFlightRef.current;
+
+        const run = async () => {
+            const isBackground = hasDataRef.current;
+            if (!isBackground) {
+                setStatus('loading');
+                setError(null);
+            }
+            setIsRefreshing(true);
+            setRefreshError(false);
+
+            const slowTimer = setTimeout(() => {
+                if (activeUserIdRef.current === targetUserId) {
+                    setIsSlow(true);
+                }
+            }, SLOW_SERVER_MS);
+
+            try {
+                let result: [Folder[], CanvasMetadata[]];
+                try {
+                    result = await Promise.all([fetchFolders(), fetchCanvasesMetadata()]);
+                } catch (firstErr) {
+                    if (isTimeoutError(firstErr) && activeUserIdRef.current === targetUserId) {
+                        result = await Promise.all([fetchFolders(), fetchCanvasesMetadata()]);
+                    } else {
+                        throw firstErr;
+                    }
+                }
+
+                if (activeUserIdRef.current !== targetUserId) return;
+
+                const [fetchedFolders, fetchedCanvases] = result;
+                setFolders(fetchedFolders);
+                setCanvases(fetchedCanvases);
+                setStatus('ready');
+                setError(null);
+                setRefreshError(false);
+                setHasCachedData(true);
+                hasDataRef.current = true;
+                lastFetchedAtRef.current = Date.now();
+                writeLibraryCache(targetUserId, fetchedFolders, fetchedCanvases);
+            } catch (err) {
+                if (activeUserIdRef.current !== targetUserId) return;
+
+                const message = err instanceof Error ? err.message : 'Failed to load library';
+                if (hasDataRef.current) {
+                    setStatus('ready');
+                    setRefreshError(true);
+                } else {
+                    setStatus('error');
+                    setError(message);
+                }
+            } finally {
+                clearTimeout(slowTimer);
+                if (activeUserIdRef.current === targetUserId) {
+                    setIsSlow(false);
+                    setIsRefreshing(false);
+                }
+                inFlightRef.current = null;
+            }
+        };
+
+        const promise = run();
+        inFlightRef.current = promise;
+        return promise;
+    }, []);
+
+    // Handle auth state transitions (signedOut clears cache; signedIn loads cache + refreshes)
+    useEffect(() => {
+        if (authStatus === 'signedOut') {
+            activeUserIdRef.current = null;
+            hasDataRef.current = false;
+            lastFetchedAtRef.current = 0;
+            inFlightRef.current = null;
+            clearLibraryCache();
+            Promise.resolve().then(() => {
+                setFolders([]);
+                setCanvases([]);
+                setStatus('idle');
+                setIsRefreshing(false);
+                setIsSlow(false);
+                setError(null);
+                setRefreshError(false);
+                setHasCachedData(false);
+                setTrashData({ folders: [], canvases: [] });
+                setTrashStatus('idle');
+                setTrashError(null);
+            });
+            return;
+        }
+
+        if (!userId) return;
+
+        const isNewUser = activeUserIdRef.current !== userId;
+        activeUserIdRef.current = userId;
+
+        if (isNewUser || lastFetchedAtRef.current === 0) {
+            const cached = readLibraryCache(userId);
+            if (cached) {
+                hasDataRef.current = true;
+                Promise.resolve().then(() => {
+                    if (activeUserIdRef.current !== userId) return;
+                    setFolders(cached.folders);
+                    setCanvases(cached.canvases);
+                    setStatus('ready');
+                    setHasCachedData(true);
+                    setError(null);
+                });
+            } else {
+                hasDataRef.current = false;
+                Promise.resolve().then(() => {
+                    if (activeUserIdRef.current !== userId) return;
+                    setFolders([]);
+                    setCanvases([]);
+                    setStatus('loading');
+                    setHasCachedData(false);
+                    setError(null);
+                });
+            }
+
+            if (isNewUser) {
+                lastFetchedAtRef.current = 0;
+                inFlightRef.current = null;
+            }
+
+            Promise.resolve().then(() => {
+                if (activeUserIdRef.current === userId) {
+                    void refresh();
+                }
+            });
+        }
+    }, [authStatus, userId, refresh]);
+
+    // Background refresh on window focus / tab visibility if >60s since last fetch
+    useEffect(() => {
+        if (!userId) return;
+
+        const maybeRefreshOnFocus = () => {
+            if (document.visibilityState && document.visibilityState !== 'visible') return;
+            if (!activeUserIdRef.current) return;
+            if (Date.now() - lastFetchedAtRef.current > FOCUS_STALE_MS) {
+                void refresh();
+            }
+        };
+
+        window.addEventListener('focus', maybeRefreshOnFocus);
+        document.addEventListener('visibilitychange', maybeRefreshOnFocus);
+        return () => {
+            window.removeEventListener('focus', maybeRefreshOnFocus);
+            document.removeEventListener('visibilitychange', maybeRefreshOnFocus);
+        };
+    }, [userId, refresh]);
+
+    // Optimistic / store-backed mutations
+    const createFolder = useCallback(
+        async (name: string) => {
+            const created = await apiCreateFolder(name);
+            const nextFolders = [...foldersRef.current, created];
+            setFolders(nextFolders);
+            persistIfSignedIn(nextFolders, canvasesRef.current);
+            return created;
+        },
+        [persistIfSignedIn]
+    );
+
+    const renameFolder = useCallback(
+        async (id: string, name: string) => {
+            await apiUpdateFolder(id, name);
+            const nextFolders = foldersRef.current.map(f => (f.id === id ? { ...f, name } : f));
+            setFolders(nextFolders);
+            persistIfSignedIn(nextFolders, canvasesRef.current);
+        },
+        [persistIfSignedIn]
+    );
+
+    const trashFolder = useCallback(
+        async (id: string) => {
+            await apiDeleteFolder(id);
+            const nextFolders = foldersRef.current.filter(f => f.id !== id);
+            const nextCanvases = canvasesRef.current.map(c =>
+                c.folder_id === id ? { ...c, folder_id: null } : c
+            );
+            setFolders(nextFolders);
+            setCanvases(nextCanvases);
+            persistIfSignedIn(nextFolders, nextCanvases);
+        },
+        [persistIfSignedIn]
+    );
+
+    const createCanvas = useCallback(
+        async (payload: {
+            name: string;
+            folder_id?: string | null;
+            thumbnail?: string | null;
+            elements?: unknown;
+        }) => {
+            const created = await apiCreateCanvas(payload);
+            const metadata: CanvasMetadata = {
+                id: created.id,
+                user_id: created.user_id,
+                folder_id: created.folder_id ?? payload.folder_id ?? null,
+                name: created.name,
+                thumbnail: created.thumbnail ?? payload.thumbnail ?? null,
+                created_at: created.created_at,
+                updated_at: created.updated_at ?? new Date().toISOString(),
+            };
+            const nextCanvases = [metadata, ...canvasesRef.current];
+            setCanvases(nextCanvases);
+            persistIfSignedIn(foldersRef.current, nextCanvases);
+            return created;
+        },
+        [persistIfSignedIn]
+    );
+
+    const renameCanvas = useCallback(
+        async (id: string, name: string) => {
+            await apiUpdateCanvas(id, { name });
+            const nextCanvases = canvasesRef.current.map(c => (c.id === id ? { ...c, name } : c));
+            setCanvases(nextCanvases);
+            persistIfSignedIn(foldersRef.current, nextCanvases);
+        },
+        [persistIfSignedIn]
+    );
+
+    const moveCanvas = useCallback(
+        async (id: string, folderId: string | null) => {
+            await apiUpdateCanvas(id, { folder_id: folderId });
+            const nextCanvases = canvasesRef.current.map(c =>
+                c.id === id ? { ...c, folder_id: folderId } : c
+            );
+            setCanvases(nextCanvases);
+            persistIfSignedIn(foldersRef.current, nextCanvases);
+        },
+        [persistIfSignedIn]
+    );
+
+    const trashCanvas = useCallback(
+        async (id: string) => {
+            await apiDeleteCanvas(id);
+            const nextCanvases = canvasesRef.current.filter(c => c.id !== id);
+            setCanvases(nextCanvases);
+            persistIfSignedIn(foldersRef.current, nextCanvases);
+        },
+        [persistIfSignedIn]
+    );
+
+    // Trash operations
+    const refreshTrash = useCallback(async () => {
+        if (!activeUserIdRef.current) return;
+        setTrashStatus(prev => (prev === 'ready' ? 'ready' : 'loading'));
+        setTrashError(null);
+        try {
+            const data = await apiFetchTrash();
+            setTrashData(data);
+            setTrashStatus('ready');
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to load trash';
+            setTrashStatus(prev => (prev === 'ready' ? 'ready' : 'error'));
+            setTrashError(message);
+        }
+    }, []);
+
+    const restoreFolder = useCallback(
+        async (folderId: string) => {
+            await apiRestoreFolder(folderId);
+            const restored = trashData.folders.find(f => f.id === folderId);
+            setTrashData(prev => ({
+                ...prev,
+                folders: prev.folders.filter(f => f.id !== folderId),
+            }));
+            if (restored) {
+                const nextFolders = [...foldersRef.current, { ...restored, deleted_at: null }];
+                setFolders(nextFolders);
+                persistIfSignedIn(nextFolders, canvasesRef.current);
+            }
+        },
+        [trashData.folders, persistIfSignedIn]
+    );
+
+    const restoreCanvas = useCallback(
+        async (canvasId: string) => {
+            await apiRestoreCanvas(canvasId);
+            const restored = trashData.canvases.find(c => c.id === canvasId);
+            setTrashData(prev => ({
+                ...prev,
+                canvases: prev.canvases.filter(c => c.id !== canvasId),
+            }));
+            if (restored) {
+                const nextCanvases = [{ ...restored, deleted_at: null }, ...canvasesRef.current];
+                setCanvases(nextCanvases);
+                persistIfSignedIn(foldersRef.current, nextCanvases);
+            }
+        },
+        [trashData.canvases, persistIfSignedIn]
+    );
+
+    const permanentlyDeleteFolder = useCallback(async (folderId: string) => {
+        await apiPermanentlyDeleteFolder(folderId);
+        setTrashData(prev => ({
+            ...prev,
+            folders: prev.folders.filter(f => f.id !== folderId),
+        }));
+    }, []);
+
+    const permanentlyDeleteCanvas = useCallback(async (canvasId: string) => {
+        await apiPermanentlyDeleteCanvas(canvasId);
+        setTrashData(prev => ({
+            ...prev,
+            canvases: prev.canvases.filter(c => c.id !== canvasId),
+        }));
+    }, []);
+
+    return (
+        <LibraryDataContext.Provider
+            value={{
+                folders,
+                canvases,
+                status,
+                isRefreshing,
+                isSlow,
+                error,
+                refreshError,
+                hasCachedData,
+                refresh,
+                createFolder,
+                renameFolder,
+                trashFolder,
+                createCanvas,
+                renameCanvas,
+                moveCanvas,
+                trashCanvas,
+                trashData,
+                trashStatus,
+                trashError,
+                refreshTrash,
+                restoreFolder,
+                restoreCanvas,
+                permanentlyDeleteFolder,
+                permanentlyDeleteCanvas,
+            }}
+        >
+            {children}
+        </LibraryDataContext.Provider>
+    );
+};
+
+export function useLibraryData(): LibraryDataContextValue {
+    const ctx = useContext(LibraryDataContext);
+    if (!ctx) {
+        throw new Error('useLibraryData must be used within a LibraryDataProvider');
+    }
+    return ctx;
+}

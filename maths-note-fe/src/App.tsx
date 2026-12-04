@@ -36,6 +36,7 @@ import Home from '@/screens/home';
 import Landing from '@/screens/landing';
 import { AuthManager } from '@/components/AuthManager';
 import { AuthProvider, useAuth } from '@/lib/AuthProvider';
+import { LibraryDataProvider } from '@/lib/LibraryDataContext';
 
 const LibraryScreen = lazy(() => import('@/screens/library'));
 const ShareView = lazy(() => import('@/screens/share'));
@@ -146,18 +147,20 @@ const App = () => {
             <Notifications />
             <ThemeSync>
                 <AuthProvider>
-                    <BrowserRouter>
-                        <Suspense fallback={<RouteFallback />}>
-                            <Routes>
-                                <Route path="/" element={<ErrorBoundary name="Home Screen"><AppContent /></ErrorBoundary>} />
-                                <Route path="/canvas/:id" element={<ErrorBoundary name="Canvas Screen"><CanvasRoute /></ErrorBoundary>} />
-                                <Route path="/library" element={<ErrorBoundary name="Library Screen"><LibraryScreen /></ErrorBoundary>} />
-                                <Route path="/library/folder/:folderId" element={<ErrorBoundary name="Library Folder Screen"><LibraryScreen /></ErrorBoundary>} />
-                                <Route path="/share/:shareId" element={<ErrorBoundary name="Share View"><ShareView /></ErrorBoundary>} />
-                                <Route path="/reset-password" element={<ErrorBoundary name="Reset Password"><ResetPassword /></ErrorBoundary>} />
-                            </Routes>
-                        </Suspense>
-                    </BrowserRouter>
+                    <LibraryDataProvider>
+                        <BrowserRouter>
+                            <Suspense fallback={<RouteFallback />}>
+                                <Routes>
+                                    <Route path="/" element={<ErrorBoundary name="Home Screen"><AppContent /></ErrorBoundary>} />
+                                    <Route path="/canvas/:id" element={<ErrorBoundary name="Canvas Screen"><CanvasRoute /></ErrorBoundary>} />
+                                    <Route path="/library" element={<ErrorBoundary name="Library Screen"><LibraryScreen /></ErrorBoundary>} />
+                                    <Route path="/library/folder/:folderId" element={<ErrorBoundary name="Library Folder Screen"><LibraryScreen /></ErrorBoundary>} />
+                                    <Route path="/share/:shareId" element={<ErrorBoundary name="Share View"><ShareView /></ErrorBoundary>} />
+                                    <Route path="/reset-password" element={<ErrorBoundary name="Reset Password"><ResetPassword /></ErrorBoundary>} />
+                                </Routes>
+                            </Suspense>
+                        </BrowserRouter>
+                    </LibraryDataProvider>
                 </AuthProvider>
             </ThemeSync>
         </MantineProvider>
