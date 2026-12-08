@@ -1294,4 +1294,47 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             URL.revokeObjectURL = origRevoke;
         }
     });
+
+    it('Task 75D: v2 snapshot deletes v1 keys, strips thumbnails, and logs one warn on quota error', () => {
+        localStorage.setItem('solveiq_library_cache_v1_user-1', JSON.stringify({ folders: [], canvases: [] }));
+        expect(readLibraryCache('user-1')).toBeNull();
+        expect(localStorage.getItem('solveiq_library_cache_v1_user-1')).toBeNull();
+
+        writeLibraryCache(
+            'user-1',
+            [{ id: 'f1', user_id: 'user-1', name: 'Algebra' }],
+            [
+                {
+                    id: 'c1',
+                    user_id: 'user-1',
+                    folder_id: 'f1',
+                    name: 'Note 1',
+                    thumbnail: 'data:image/png;base64,huge-payload',
+                },
+            ]
+        );
+
+        const rawV2 = localStorage.getItem('solveiq_library_cache_v2_user-1');
+        expect(rawV2).toBeTruthy();
+        expect(rawV2).not.toContain('huge-payload');
+        const parsed = JSON.parse(rawV2!);
+        expect(parsed.canvases[0].thumbnail).toBeUndefined();
+        expect(parsed.canvases[0].has_thumbnail).toBe(true);
+
+        // Quota error logs one console.warn and does not retry infinitely
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        });
+
+        try {
+            writeLibraryCache('user-1', [], []);
+            writeLibraryCache('user-1', [], []);
+            expect(warnSpy).toHaveBeenCalledTimes(1);
+            expect(setItemSpy).toHaveBeenCalledTimes(2);
+        } finally {
+            warnSpy.mockRestore();
+            setItemSpy.mockRestore();
+        }
+    });
 });

@@ -23,9 +23,12 @@ import { notifications } from '@mantine/notifications';
 
 export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-const CACHE_KEY_PREFIX = 'solveiq_library_cache_v1_';
+const CACHE_KEY_PREFIX = 'solveiq_library_cache_v2_';
+const V1_CACHE_KEY_PREFIX = 'solveiq_library_cache_v1_';
 const FOCUS_STALE_MS = 60_000;
 const SLOW_SERVER_MS = 3_000;
+
+let hasWarnedCacheWriteError = false;
 
 const invalidateListeners = new Set<() => void>();
 
@@ -49,7 +52,25 @@ function getCacheKey(userId: string): string {
     return `${CACHE_KEY_PREFIX}${userId}`;
 }
 
+function removeV1LibraryCaches(): void {
+    try {
+        const v1Keys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(V1_CACHE_KEY_PREFIX)) {
+                v1Keys.push(key);
+            }
+        }
+        for (const key of v1Keys) {
+            localStorage.removeItem(key);
+        }
+    } catch {
+        // Ignore storage errors
+    }
+}
+
 export function readLibraryCache(userId: string): LibraryCacheSnapshot | null {
+    removeV1LibraryCaches();
     try {
         const raw = localStorage.getItem(getCacheKey(userId));
         if (!raw) return null;
@@ -73,27 +94,39 @@ export function readLibraryCache(userId: string): LibraryCacheSnapshot | null {
 
 export function writeLibraryCache(userId: string, folders: Folder[], canvases: CanvasMetadata[]): void {
     try {
+        const sanitizedCanvases: CanvasMetadata[] = canvases.map(c => {
+            const { thumbnail: inlineThumb, ...rest } = c;
+            return {
+                ...rest,
+                has_thumbnail: c.has_thumbnail ?? Boolean(inlineThumb),
+            };
+        });
         const snapshot: LibraryCacheSnapshot = {
             folders,
-            canvases,
+            canvases: sanitizedCanvases,
             updatedAt: Date.now(),
         };
         localStorage.setItem(getCacheKey(userId), JSON.stringify(snapshot));
-    } catch {
-        // Ignore storage quota or serialization errors
+    } catch (err) {
+        if (!hasWarnedCacheWriteError) {
+            hasWarnedCacheWriteError = true;
+            console.warn('[library] Failed to persist metadata snapshot:', err);
+        }
     }
 }
 
 export function clearLibraryCache(userId?: string): void {
+    hasWarnedCacheWriteError = false;
     try {
         if (userId) {
             localStorage.removeItem(getCacheKey(userId));
+            localStorage.removeItem(`${V1_CACHE_KEY_PREFIX}${userId}`);
             return;
         }
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.startsWith(CACHE_KEY_PREFIX)) {
+            if (key && (key.startsWith(CACHE_KEY_PREFIX) || key.startsWith(V1_CACHE_KEY_PREFIX))) {
                 keysToRemove.push(key);
             }
         }
