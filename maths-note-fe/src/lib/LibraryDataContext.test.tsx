@@ -902,4 +902,177 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             expect(document.activeElement).toBe(el);
         }
     });
+
+    it('Task 74D: each of the 5 URLs renders its view and unknown folder shows "Folder not found"', async () => {
+        const folders = [{ id: 'f1', user_id: 'user-1', name: 'Calculus' }];
+        const now = new Date().toISOString();
+        const canvases = [
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Folder Note', updated_at: now },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Unfiled Note', updated_at: now },
+        ];
+        localStorage.setItem('math_note_favorites', JSON.stringify(['c1']));
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue(folders);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue(canvases);
+        vi.mocked(canvasesApi.fetchTrash).mockResolvedValue({ folders: [], canvases: [] });
+
+        // 1. /library
+        const r1 = renderWithApp('/library');
+        await waitFor(() => {
+            expect(screen.getByText('Unfiled Note')).toBeTruthy();
+        });
+        r1.unmount();
+
+        // 2. /library/folder/f1
+        const r2 = renderWithApp('/library/folder/f1');
+        await waitFor(() => {
+            expect(screen.getByText('Folder Note')).toBeTruthy();
+        });
+        r2.unmount();
+
+        // 3. /library/recent
+        const r3 = renderWithApp('/library/recent');
+        await waitFor(() => {
+            expect(screen.getByRole('heading', { name: /Recent notebooks/i })).toBeTruthy();
+        });
+        r3.unmount();
+
+        // 4. /library/favorites
+        const r4 = renderWithApp('/library/favorites');
+        await waitFor(() => {
+            expect(screen.getByRole('heading', { name: /Favourites/i })).toBeTruthy();
+            expect(screen.getByText('Folder Note')).toBeTruthy();
+        });
+        r4.unmount();
+
+        // 5. /library/trash
+        const r5 = renderWithApp('/library/trash');
+        await waitFor(() => {
+            expect(screen.getByRole('heading', { name: 'Trash' })).toBeTruthy();
+        });
+        r5.unmount();
+
+        // 6. Unknown folder
+        renderWithApp('/library/folder/does-not-exist');
+        await waitFor(() => {
+            expect(screen.getByText('Folder not found')).toBeTruthy();
+        });
+    });
+
+    it('Task 74D: Library hides foldered notebooks, Recent includes foldered & excludes >30d, Favourites includes starred from any folder', async () => {
+        const now = new Date().toISOString();
+        const old = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+        const folders = [{ id: 'f1', user_id: 'user-1', name: 'Calculus' }];
+        const canvases = [
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Recent In Folder', updated_at: now },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Old Unfiled', updated_at: old },
+        ];
+        localStorage.setItem('math_note_favorites', JSON.stringify(['c1', 'c2']));
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue(folders);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue(canvases);
+
+        // Library shows Old Unfiled (unfiled!) and hides Recent In Folder
+        const rLib = renderWithApp('/library');
+        await waitFor(() => {
+            expect(screen.getByText('Old Unfiled')).toBeTruthy();
+            expect(screen.queryByText('Recent In Folder')).toBeNull();
+        });
+        rLib.unmount();
+
+        // Recent shows Recent In Folder (with folder badge) and excludes Old Unfiled (>30d)
+        const rRecent = renderWithApp('/library/recent');
+        await waitFor(() => {
+            expect(screen.getByText('Recent In Folder')).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'In folder Calculus' })).toBeTruthy();
+            expect(screen.queryByText('Old Unfiled')).toBeNull();
+        });
+        rRecent.unmount();
+
+        // Favourites shows both starred notebooks regardless of folder
+        renderWithApp('/library/favorites');
+        await waitFor(() => {
+            expect(screen.getByText('Recent In Folder')).toBeTruthy();
+            expect(screen.getByText('Old Unfiled')).toBeTruthy();
+        });
+    });
+
+    it('Task 74D: global search from Library finds foldered notebook, shows folder label, and clicking label opens folder', async () => {
+        const now = new Date().toISOString();
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Calculus' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Hidden Integral', updated_at: now },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Root Scratchpad', updated_at: now },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Root Scratchpad')).toBeTruthy();
+        });
+
+        const searchInput = screen.getByRole('textbox', { name: 'Search notebooks' });
+        fireEvent.change(searchInput, { target: { value: 'Integral' } });
+
+        await waitFor(() => {
+            expect(screen.getByText('Hidden Integral')).toBeTruthy();
+        });
+
+        const folderBadge = screen.getByRole('button', { name: 'In folder Calculus' });
+        fireEvent.click(folderBadge);
+
+        await waitFor(() => {
+            const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+            expect(nav.textContent).toContain('Calculus');
+        });
+    });
+
+    it('Task 74D: moving a notebook into/out of a folder updates views, tile counts, and dropdown counts without refetching', async () => {
+        const now = new Date().toISOString();
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Calculus' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Movable Note', updated_at: now },
+        ]);
+        vi.mocked(canvasesApi.updateCanvas).mockResolvedValue({
+            id: 'c1',
+            user_id: 'user-1',
+            folder_id: 'f1',
+            name: 'Movable Note',
+        });
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Movable Note')).toBeTruthy();
+            expect(screen.getByText('0 notebooks')).toBeTruthy();
+        });
+
+        // Open card menu -> Move to folder -> Calculus
+        fireEvent.click(screen.getByRole('button', { name: 'Notebook options' }));
+        fireEvent.click(screen.getByText('Move to folder'));
+        await waitFor(() => {
+            expect(screen.getByText('No folder (Library)')).toBeTruthy();
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Calculus' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('1 notebook')).toBeTruthy();
+            expect(screen.getByText('No notebooks outside folders')).toBeTruthy();
+        });
+
+        // Dropdown counts reflect Library (0), Recent (1), Favourites (0), Trash hidden
+        fireEvent.click(screen.getByRole('button', { name: /Library Navigation Menu/i }));
+        await waitFor(() => {
+            const libItem = screen.getByRole('menuitem', { name: /Library/i, hidden: true });
+            const recentItem = screen.getByRole('menuitem', { name: /Recent/i, hidden: true });
+            const trashItem = screen.getByRole('menuitem', { name: /Trash/i, hidden: true });
+            expect(libItem.textContent).toContain('(0)');
+            expect(recentItem.textContent).toContain('(1)');
+            expect(trashItem.textContent).not.toContain('(0)');
+        });
+
+        expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
+    });
 });
