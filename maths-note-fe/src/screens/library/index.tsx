@@ -844,23 +844,40 @@ export default function LibraryScreen() {
                                     />
                                 ) : viewMode === 'grid' ? (
                                     <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                                        {displayedCanvases.map(canvas => (
-                                            <NotebookCard
-                                                key={canvas.id}
-                                                canvas={canvas}
-                                                isFavorite={favorites.includes(canvas.id)}
-                                                onToggleFavorite={() => toggleFavorite(canvas.id)}
-                                                onClick={() => navigate(`/canvas/${canvas.id}`)}
-                                                onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
-                                                onMove={() => setMovingCanvas(canvas)}
-                                                onDelete={() => handleDeleteCanvas(canvas)}
-                                            />
-                                        ))}
+                                        {displayedCanvases.map(canvas => {
+                                            const showFolderBadge =
+                                                (currentView === 'recent' || currentView === 'favorites' || isSearching) &&
+                                                Boolean(canvas.folder_id);
+                                            const folderName = showFolderBadge
+                                                ? folders.find(f => f.id === canvas.folder_id)?.name
+                                                : undefined;
+                                            return (
+                                                <NotebookCard
+                                                    key={canvas.id}
+                                                    canvas={canvas}
+                                                    folderName={folderName}
+                                                    onFolderClick={
+                                                        canvas.folder_id
+                                                            ? () => navigate(`/library/folder/${canvas.folder_id}`)
+                                                            : undefined
+                                                    }
+                                                    isFavorite={favorites.includes(canvas.id)}
+                                                    onToggleFavorite={() => toggleFavorite(canvas.id)}
+                                                    onClick={() => navigate(`/canvas/${canvas.id}`)}
+                                                    onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
+                                                    onMove={() => setMovingCanvas(canvas)}
+                                                    onDelete={() => handleDeleteCanvas(canvas)}
+                                                />
+                                            );
+                                        })}
                                     </div>
                                 ) : (
                                     <div className="flex flex-col gap-1.5">
                                         {displayedCanvases.map(canvas => {
-                                            const folderName = !currentFolderId && canvas.folder_id
+                                            const showFolderBadge =
+                                                (currentView === 'recent' || currentView === 'favorites' || isSearching) &&
+                                                Boolean(canvas.folder_id);
+                                            const folderName = showFolderBadge
                                                 ? folders.find(f => f.id === canvas.folder_id)?.name
                                                 : undefined;
                                             return (
@@ -868,6 +885,11 @@ export default function LibraryScreen() {
                                                     key={canvas.id}
                                                     name={canvas.name}
                                                     folderName={folderName}
+                                                    onFolderClick={
+                                                        canvas.folder_id
+                                                            ? () => navigate(`/library/folder/${canvas.folder_id}`)
+                                                            : undefined
+                                                    }
                                                     updatedAt={canvas.updated_at}
                                                     thumbnail={canvas.thumbnail}
                                                     isFavorite={favorites.includes(canvas.id)}
@@ -1052,7 +1074,7 @@ export default function LibraryScreen() {
                             movingCanvas?.folder_id == null ? 'bg-[var(--lib-accent-subtle)] text-[var(--lib-accent)] font-semibold' : 'text-[var(--lib-text-primary)] bg-transparent'
                         }`}
                     >
-                        <span>Root Library (No folder)</span>
+                        <span>No folder (Library)</span>
                         {movingCanvas?.folder_id == null && <Check size={14} />}
                     </button>
                     {folders.map(f => (

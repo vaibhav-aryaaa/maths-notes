@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { MoreHorizontal, Edit2, FolderInput, Trash2, Check, X, Heart } from 'lucide-react';
+import { MoreHorizontal, Edit2, FolderInput, Trash2, Check, X, Heart, Folder } from 'lucide-react';
 import { DropdownMenu } from './DropdownMenu';
 import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
 import type { CanvasMetadata } from '@/lib/canvasesApi';
 
 export interface NotebookCardProps {
     canvas: CanvasMetadata;
+    folderName?: string;
+    onFolderClick?: () => void;
     isFavorite?: boolean;
     onToggleFavorite?: () => void;
     onClick: () => void;
@@ -16,6 +18,8 @@ export interface NotebookCardProps {
 
 export const NotebookCard: React.FC<NotebookCardProps> = ({
     canvas,
+    folderName,
+    onFolderClick,
     isFavorite = false,
     onToggleFavorite,
     onClick,
@@ -178,6 +182,20 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
                         <h4 className="text-sm font-medium text-[var(--lib-text-primary)] truncate">
                             {canvas.name}
                         </h4>
+                        {folderName && (
+                            <button
+                                type="button"
+                                aria-label={`In folder ${folderName}`}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onFolderClick?.();
+                                }}
+                                className="mt-0.5 inline-flex items-center gap-1 max-w-full text-[11px] text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none p-0 outline-none focus-visible:ring-1 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-sm)]"
+                            >
+                                <Folder size={11} strokeWidth={1.5} className="shrink-0" />
+                                <span className="truncate">{folderName}</span>
+                            </button>
+                        )}
                         <p
                             className="text-xs text-[var(--lib-text-secondary)] mt-0.5 truncate"
                             title={formatFullDate(canvas.updated_at)}

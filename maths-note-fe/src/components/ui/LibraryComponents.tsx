@@ -72,6 +72,7 @@ export const TrashItemRow: React.FC<TrashItemRowProps> = ({
 export interface NotebookRowProps {
     name: string;
     folderName?: string;
+    onFolderClick?: () => void;
     updatedAt?: string | null;
     thumbnail?: string | null;
     isFavorite?: boolean;
@@ -85,6 +86,7 @@ export interface NotebookRowProps {
 export const NotebookRow: React.FC<NotebookRowProps> = ({
     name,
     folderName,
+    onFolderClick,
     updatedAt,
     thumbnail,
     isFavorite = false,
@@ -200,10 +202,18 @@ export const NotebookRow: React.FC<NotebookRowProps> = ({
                         <>
                             <h4 className="text-sm font-medium text-[var(--lib-text-primary)] truncate">{name}</h4>
                             {folderName && (
-                                <span className="text-[11px] text-[var(--lib-text-secondary)] flex items-center gap-1">
-                                    <Folder size={11} strokeWidth={1.5} />
+                                <button
+                                    type="button"
+                                    aria-label={`In folder ${folderName}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onFolderClick?.();
+                                    }}
+                                    className="text-[11px] text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:underline inline-flex items-center gap-1 max-w-full cursor-pointer bg-transparent border-none p-0 outline-none focus-visible:ring-1 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-sm)]"
+                                >
+                                    <Folder size={11} strokeWidth={1.5} className="shrink-0" />
                                     <span className="truncate">{folderName}</span>
-                                </span>
+                                </button>
                             )}
                         </>
                     )}
