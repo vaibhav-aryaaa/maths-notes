@@ -231,7 +231,7 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         // Navigate into folder f1 -> dropdown still shows All Notebooks (3) while folder view shows 2 notebooks
         fireEvent.click(screen.getByRole('button', { name: /Calculus/i }));
         await waitFor(() => {
-            expect(screen.getByText('Notebooks (2)')).toBeTruthy();
+            expect(screen.getByRole('heading', { name: /Notebooks\s*2/i })).toBeTruthy();
         });
 
         fireEvent.click(screen.getByRole('button', { name: /Library Navigation Menu/i }));
@@ -710,5 +710,95 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         await waitFor(() => {
             expect(screen.getByTestId('restored-folder-id').textContent).toBe('null');
         });
+    });
+
+    it('Task 73C: empty notebook renders paper preview with no "Empty Canvas" text', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Blank Note', thumbnail: null, updated_at: new Date().toISOString() },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Blank Note')).toBeTruthy();
+        });
+        expect(screen.queryByText('Empty Canvas')).toBeNull();
+        expect(document.querySelector('.lib-cover-grid')).not.toBeNull();
+    });
+
+    it('Task 73C: uses formatRelativeTime for card dates, puts exact date in title, and never calls toLocaleDateString in screens/library', async () => {
+        const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+        const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+        const localeDateSpy = vi.spyOn(Date.prototype, 'toLocaleDateString');
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Dated Note', updated_at: twoHoursAgo },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Older Note', updated_at: tenDaysAgo },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            const dateEl = screen.getByText('Edited 2h ago');
+            expect(dateEl).toBeTruthy();
+            expect(dateEl.getAttribute('title')).toBeTruthy();
+            expect(screen.getByText('Edited 1 week ago')).toBeTruthy();
+        });
+        expect(localeDateSpy).not.toHaveBeenCalled();
+        localeDateSpy.mockRestore();
+    });
+
+    it('Task 73C: folder tile says "1 notebook" for one and "n notebooks" otherwise', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Single' },
+            { id: 'f2', user_id: 'user-1', name: 'Multiple' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'N1', updated_at: new Date().toISOString() },
+            { id: 'c2', user_id: 'user-1', folder_id: 'f2', name: 'N2', updated_at: new Date().toISOString() },
+            { id: 'c3', user_id: 'user-1', folder_id: 'f2', name: 'N3', updated_at: new Date().toISOString() },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('1 notebook')).toBeTruthy();
+            expect(screen.getByText('2 notebooks')).toBeTruthy();
+        });
+    });
+
+    it('Task 73C: when recent equals all, no "View all" link is shown and heading is "Notebooks"', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Note A', updated_at: new Date().toISOString() },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Note B', updated_at: new Date().toISOString() },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Note A')).toBeTruthy();
+        });
+        expect(screen.queryByText(/View all/i)).toBeNull();
+        expect(screen.getByRole('heading', { name: /Notebooks\s*2/i })).toBeTruthy();
+    });
+
+    it('Task 73C: card menu button has aria-label="Notebook options" and is focusable', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Focusable Note', updated_at: new Date().toISOString() },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Focusable Note')).toBeTruthy();
+        });
+
+        const menuBtn = screen.getByRole('button', { name: 'Notebook options' });
+        expect(menuBtn).toBeTruthy();
+        menuBtn.focus();
+        expect(document.activeElement).toBe(menuBtn);
     });
 });

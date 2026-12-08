@@ -143,6 +143,7 @@
     --lib-bg-page: #FAF9F7;
     --lib-bg-surface: #FFFFFF;
     --lib-bg-raised: #F4F2EE;
+    --lib-paper: #F7F5F0;
     --lib-border: #E7E5E4;
     --lib-border-subtle: #F0EDE8;
 
@@ -172,6 +173,7 @@
     --lib-bg-page: #0F0F10;
     --lib-bg-surface: #161617;
     --lib-bg-raised: #1C1C1E;
+    --lib-paper: #141416;
     --lib-border: rgba(255, 255, 255, 0.08);
     --lib-border-subtle: rgba(255, 255, 255, 0.05);
 
@@ -195,7 +197,7 @@
 
 /* Frameless Notebook Cover Dot Grid (matches canvas paper feel) */
 .lib-cover-grid {
-    background-color: var(--lib-bg-raised);
+    background-color: var(--lib-paper);
     background-image: radial-gradient(var(--lib-text-tertiary) 0.75px, transparent 0.75px);
     background-size: 14px 14px;
 }

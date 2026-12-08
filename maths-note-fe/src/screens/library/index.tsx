@@ -2,24 +2,18 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
     Folder as FolderIcon, 
-    FilePlus, 
     Trash2, 
-    RotateCcw, 
     Edit2, 
     ArrowLeft, 
-    Clock, 
     MoreVertical, 
-    Sparkles, 
     AlertCircle, 
     Check, 
     X, 
-    Flame, 
     Heart 
 } from 'lucide-react';
 import { 
     Modal, 
     TextInput, 
-    Button, 
     Menu, 
     Loader, 
     useMantineColorScheme 
@@ -32,8 +26,16 @@ import {
 import { useLibraryData } from '@/lib/LibraryDataContext';
 import { useSolveHistory } from '@/hooks/useSolveHistory';
 import { useAuth } from '@/lib/AuthProvider';
+import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
 import { FolderFloat } from '@/components/FolderFloat';
 import { FloatingNavbar } from '@/components/FloatingNavbar';
+import {
+    NotebookCard,
+    NotebookRow,
+    TrashItemRow,
+    EmptyState,
+    LibButton,
+} from '@/components/ui/LibraryComponents';
 
 export default function LibraryScreen() {
     const navigate = useNavigate();
@@ -53,6 +55,7 @@ export default function LibraryScreen() {
         trashFolder: storeTrashFolder,
         createCanvas: storeCreateCanvas,
         renameCanvas: storeRenameCanvas,
+        moveCanvas: storeMoveCanvas,
         trashCanvas: storeTrashCanvas,
         trashData,
         trashStatus,
@@ -105,10 +108,10 @@ export default function LibraryScreen() {
     const [newFolderName, setNewFolderName] = useState('');
     const [createCanvasModalOpen, setCreateCanvasModalOpen] = useState(false);
     const [newCanvasName, setNewCanvasName] = useState('');
+    const [movingCanvas, setMovingCanvas] = useState<CanvasMetadata | null>(null);
 
-    // Inline renaming
+    // Inline folder renaming
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [_editingType, setEditingType] = useState<'folder' | 'canvas' | null>(null);
     const [editingName, setEditingName] = useState('');
 
     // Trash View
@@ -170,8 +173,8 @@ export default function LibraryScreen() {
         });
     }, [filteredCanvases]);
 
-    const displayedCanvases = useMemo(() => {
-        if (searchQuery.trim() || currentFolderId || showAllNotebooks) {
+    const recentCanvases = useMemo(() => {
+        if (searchQuery.trim() || currentFolderId) {
             return sortedCanvases;
         }
         const cutoff = mountTime - RECENT_DAYS_THRESHOLD * 24 * 60 * 60 * 1000;
@@ -186,24 +189,16 @@ export default function LibraryScreen() {
         }
         // Fallback: if all existing notebooks are older than threshold, show latest 2
         return sortedCanvases.slice(0, Math.min(RECENT_LIMIT, 2));
-    }, [sortedCanvases, searchQuery, currentFolderId, showAllNotebooks, mountTime]);
+    }, [sortedCanvases, searchQuery, currentFolderId, mountTime]);
 
-    // Format relative time helper
-    const formatTime = (dateStr?: string) => {
-        if (!dateStr) return 'Recently';
-        const date = new Date(dateStr);
-        const now = new Date();
-        const diffMs = now.getTime() - date.getTime();
-        const diffMins = Math.floor(diffMs / (1000 * 60));
-        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const hasMoreThanRecent = !currentFolderId && !searchQuery.trim() && recentCanvases.length < sortedCanvases.length;
 
-        if (diffMins < 1) return 'Just now';
-        if (diffMins < 60) return `${diffMins}m ago`;
-        if (diffHours < 24) return `${diffHours}h ago`;
-        if (diffDays < 7) return `${diffDays}d ago`;
-        return date.toLocaleDateString();
-    };
+    const displayedCanvases = useMemo(() => {
+        if (searchQuery.trim() || currentFolderId || showAllNotebooks || !hasMoreThanRecent) {
+            return sortedCanvases;
+        }
+        return recentCanvases;
+    }, [sortedCanvases, recentCanvases, searchQuery, currentFolderId, showAllNotebooks, hasMoreThanRecent]);
 
     // Handlers
     const handleCreateFolder = async (e: React.FormEvent) => {
@@ -247,24 +242,19 @@ export default function LibraryScreen() {
         }
     };
 
-    const handleStartRename = (id: string, type: 'folder' | 'canvas', currentName: string, e?: React.MouseEvent) => {
+    const handleStartFolderRename = (id: string, currentName: string, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
         setEditingId(id);
-        setEditingType(type);
         setEditingName(currentName);
     };
 
-    const handleSaveRename = async (id: string, type: 'folder' | 'canvas') => {
+    const handleSaveFolderRename = async (id: string) => {
         if (!editingName.trim()) {
             setEditingId(null);
             return;
         }
         try {
-            if (type === 'folder') {
-                await storeRenameFolder(id, editingName.trim());
-            } else {
-                await storeRenameCanvas(id, editingName.trim());
-            }
+            await storeRenameFolder(id, editingName.trim());
             notifications.show({
                 title: 'Renamed',
                 message: `Saved as "${editingName.trim()}"`,
@@ -278,6 +268,45 @@ export default function LibraryScreen() {
             });
         } finally {
             setEditingId(null);
+        }
+    };
+
+    const handleRenameCanvas = async (id: string, newName: string) => {
+        try {
+            await storeRenameCanvas(id, newName);
+            notifications.show({
+                title: 'Renamed',
+                message: `Saved as "${newName}"`,
+                color: 'amber',
+            });
+        } catch (err: any) {
+            notifications.show({
+                title: 'Rename failed',
+                message: err.message || 'Could not update name',
+                color: 'red',
+            });
+        }
+    };
+
+    const handleMoveCanvas = async (targetFolderId: string | null) => {
+        if (!movingCanvas) return;
+        try {
+            await storeMoveCanvas(movingCanvas.id, targetFolderId);
+            const targetName = targetFolderId
+                ? folders.find(f => f.id === targetFolderId)?.name || 'folder'
+                : 'Root Library';
+            notifications.show({
+                title: 'Notebook moved',
+                message: `Moved "${movingCanvas.name}" to ${targetName}.`,
+                color: 'amber',
+            });
+            setMovingCanvas(null);
+        } catch (err: any) {
+            notifications.show({
+                title: 'Move failed',
+                message: err.message || 'Could not move notebook',
+                color: 'red',
+            });
         }
     };
 
@@ -535,12 +564,13 @@ export default function LibraryScreen() {
                             <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
                                 The server may be waking up or unreachable. Please try again.
                             </p>
-                            <Button
+                            <LibButton
+                                variant="primary"
+                                size="sm"
                                 onClick={() => void refresh()}
-                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
                             >
                                 Try again
-                            </Button>
+                            </LibButton>
                         </div>
                     ) : currentFolderId && !currentFolder ? (
                         <div className="flex flex-col items-center justify-center p-12 border border-dashed border-stone-300 dark:border-stone-800 rounded-3xl bg-white/50 dark:bg-[#121214]/50 text-center">
@@ -550,24 +580,26 @@ export default function LibraryScreen() {
                             <h3 className="text-base font-bold text-stone-900 dark:text-white mb-1">
                                 Folder not found
                             </h3>
-                            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
+                            <p className="text-xs text-[var(--lib-text-secondary)] max-w-sm mb-4">
                                 This folder may have been deleted or the link is incorrect.
                             </p>
-                            <Button
-                                leftSection={<ArrowLeft size={15} />}
+                            <LibButton
+                                variant="primary"
+                                size="sm"
+                                leftIcon={<ArrowLeft size={15} />}
                                 onClick={() => navigate('/library')}
-                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
                             >
                                 Back to Library
-                            </Button>
+                            </LibButton>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-6">
                             {/* Folders Section (Only shown at root) */}
                             {!currentFolderId && filteredFolders.length > 0 && (
                                 <section>
-                                    <h2 className="text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 mb-3">
-                                        Folders ({filteredFolders.length})
+                                    <h2 className="text-sm font-semibold text-[var(--lib-text-secondary)] mb-3 flex items-baseline gap-1.5">
+                                        <span>Folders</span>
+                                        <span className="text-xs font-normal opacity-75">{filteredFolders.length}</span>
                                     </h2>
                                     {viewMode === 'grid' ? (
                                         <div className="flex flex-wrap gap-x-8 sm:gap-x-10 gap-y-12 pt-6 pb-4 items-start">
@@ -588,7 +620,7 @@ export default function LibraryScreen() {
                                                                     value={editingName}
                                                                     onChange={(e) => setEditingName(e.target.value)}
                                                                     onKeyDown={(e) => {
-                                                                        if (e.key === 'Enter') handleSaveRename(folder.id, 'folder');
+                                                                        if (e.key === 'Enter') handleSaveFolderRename(folder.id);
                                                                         if (e.key === 'Escape') setEditingId(null);
                                                                     }}
                                                                     size="xs"
@@ -597,7 +629,7 @@ export default function LibraryScreen() {
                                                                     className="flex-1"
                                                                 />
                                                                 <button 
-                                                                    onClick={() => handleSaveRename(folder.id, 'folder')}
+                                                                    onClick={() => handleSaveFolderRename(folder.id)}
                                                                     className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
                                                                     aria-label="Confirm rename"
                                                                 >
@@ -605,7 +637,7 @@ export default function LibraryScreen() {
                                                                 </button>
                                                                 <button 
                                                                     onClick={() => setEditingId(null)}
-                                                                    className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer bg-transparent border-none"
+                                                                    className="p-1 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] cursor-pointer bg-transparent border-none"
                                                                     aria-label="Cancel rename"
                                                                 >
                                                                     <X size={14} />
@@ -640,9 +672,10 @@ export default function LibraryScreen() {
                                                                     <Menu position="right-start" offset={8} shadow="lg" radius="md" withinPortal>
                                                                         <Menu.Target>
                                                                             <button
+                                                                                type="button"
                                                                                 onClick={(e) => e.stopPropagation()}
-                                                                                className="w-6 h-6 flex items-center justify-center rounded-full text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-white/10 transition-colors border-none bg-transparent cursor-pointer"
-                                                                                aria-label="Folder actions"
+                                                                                className="w-6 h-6 flex items-center justify-center rounded-full text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-200/60 dark:hover:bg-white/10 transition-colors border-none bg-transparent cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[var(--lib-accent-ring)]"
+                                                                                aria-label="Folder options"
                                                                             >
                                                                                 <MoreVertical size={13} />
                                                                             </button>
@@ -650,7 +683,7 @@ export default function LibraryScreen() {
                                                                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border-stone-200 dark:border-stone-800 text-xs shadow-xl z-50">
                                                                             <Menu.Item
                                                                                 leftSection={<Edit2 size={13} />}
-                                                                                onClick={(e) => handleStartRename(folder.id, 'folder', folder.name, e)}
+                                                                                onClick={(e) => handleStartFolderRename(folder.id, folder.name, e)}
                                                                             >
                                                                                 Rename
                                                                             </Menu.Item>
@@ -688,7 +721,7 @@ export default function LibraryScreen() {
                                                                     value={editingName}
                                                                     onChange={(e) => setEditingName(e.target.value)}
                                                                     onKeyDown={(e) => {
-                                                                        if (e.key === 'Enter') handleSaveRename(folder.id, 'folder');
+                                                                        if (e.key === 'Enter') handleSaveFolderRename(folder.id);
                                                                         if (e.key === 'Escape') setEditingId(null);
                                                                     }}
                                                                     size="xs"
@@ -696,14 +729,16 @@ export default function LibraryScreen() {
                                                                     classNames={{ input: 'h-7 text-xs rounded-lg' }}
                                                                 />
                                                                 <button 
-                                                                    onClick={() => handleSaveRename(folder.id, 'folder')}
+                                                                    onClick={() => handleSaveFolderRename(folder.id)}
                                                                     className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
+                                                                    aria-label="Confirm rename"
                                                                 >
                                                                     <Check size={14} />
                                                                 </button>
                                                                 <button 
                                                                     onClick={() => setEditingId(null)}
-                                                                    className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer bg-transparent border-none"
+                                                                    className="p-1 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] cursor-pointer bg-transparent border-none"
+                                                                    aria-label="Cancel rename"
                                                                 >
                                                                     <X size={14} />
                                                                 </button>
@@ -713,8 +748,11 @@ export default function LibraryScreen() {
                                                                 <h3 className="text-sm font-bold text-stone-900 dark:text-white truncate">
                                                                     {folder.name}
                                                                 </h3>
-                                                                <span className="text-[11px] text-stone-400">
-                                                                    {formatTime(folder.updated_at)}
+                                                                <span
+                                                                    className="text-[11px] text-[var(--lib-text-secondary)]"
+                                                                    title={formatFullDate(folder.updated_at)}
+                                                                >
+                                                                    {formatRelativeTime(folder.updated_at)}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -723,8 +761,10 @@ export default function LibraryScreen() {
                                                     <Menu position="bottom-end" shadow="md">
                                                         <Menu.Target>
                                                             <button
+                                                                type="button"
                                                                 onClick={(e) => e.stopPropagation()}
-                                                                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors border-none bg-transparent cursor-pointer opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                                                aria-label="Folder options"
+                                                                className="p-1.5 rounded-lg text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors border-none bg-transparent cursor-pointer opacity-0 group-hover:opacity-100 focus-within:opacity-100 focus-visible:opacity-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--lib-accent-ring)]"
                                                             >
                                                                 <MoreVertical size={16} />
                                                             </button>
@@ -732,7 +772,7 @@ export default function LibraryScreen() {
                                                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border-stone-200 dark:border-stone-800 text-xs">
                                                             <Menu.Item
                                                                 leftSection={<Edit2 size={13} />}
-                                                                onClick={(e) => handleStartRename(folder.id, 'folder', folder.name, e)}
+                                                                onClick={(e) => handleStartFolderRename(folder.id, folder.name, e)}
                                                             >
                                                                 Rename
                                                             </Menu.Item>
@@ -755,12 +795,13 @@ export default function LibraryScreen() {
                             {/* Notebooks Section */}
                             <section>
                                 <div className="flex items-center justify-between mb-3">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 m-0">
-                                        {!currentFolderId && !searchQuery.trim()
-                                            ? (showAllNotebooks ? `All Notebooks (${sortedCanvases.length})` : `Recent Notebooks (${displayedCanvases.length})`)
-                                            : `Notebooks (${displayedCanvases.length})`}
+                                    <h2 className="text-sm font-semibold text-[var(--lib-text-secondary)] m-0 flex items-baseline gap-1.5">
+                                        <span>
+                                            {hasMoreThanRecent && !showAllNotebooks ? 'Recent notebooks' : 'Notebooks'}
+                                        </span>
+                                        <span className="text-xs font-normal opacity-75">{displayedCanvases.length}</span>
                                     </h2>
-                                    {!currentFolderId && !searchQuery.trim() && (sortedCanvases.length > displayedCanvases.length || showAllNotebooks) && (
+                                    {(hasMoreThanRecent || showAllNotebooks) && (
                                         <button
                                             type="button"
                                             onClick={() => setShowAllNotebooks(prev => !prev)}
@@ -772,219 +813,53 @@ export default function LibraryScreen() {
                                 </div>
 
                                 {displayedCanvases.length === 0 && filteredFolders.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center p-12 border border-dashed border-stone-300 dark:border-stone-800 rounded-3xl bg-white/50 dark:bg-[#121214]/50 text-center">
-                                        <div className="p-4 rounded-full bg-amber-500/10 text-amber-500 mb-3">
-                                            <Sparkles size={28} />
-                                        </div>
-                                        <h3 className="text-base font-bold text-stone-900 dark:text-white mb-1">
-                                            {searchQuery ? 'No matching items found' : 'No notebooks yet'}
-                                        </h3>
-                                        <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
-                                            {searchQuery 
-                                                ? 'Try clearing your search query to see all notebooks and folders.' 
-                                                : 'Create your first notebook to begin solving equations and taking math notes.'}
-                                        </p>
-                                        {!searchQuery && (
-                                            <Button
-                                                leftSection={<FilePlus size={15} />}
-                                                onClick={() => setCreateCanvasModalOpen(true)}
-                                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
-                                            >
-                                                Create Notebook
-                                            </Button>
-                                        )}
+                                    <EmptyState
+                                        title={searchQuery ? 'No matching items found' : 'No notebooks yet'}
+                                        description={
+                                            searchQuery
+                                                ? 'Try clearing your search query to see all notebooks and folders.'
+                                                : 'Create your first notebook to begin solving equations and taking math notes.'
+                                        }
+                                        actionLabel={!searchQuery ? 'Create Notebook' : undefined}
+                                        onAction={!searchQuery ? () => setCreateCanvasModalOpen(true) : undefined}
+                                    />
+                                ) : viewMode === 'grid' ? (
+                                    <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
+                                        {displayedCanvases.map(canvas => (
+                                            <NotebookCard
+                                                key={canvas.id}
+                                                canvas={canvas}
+                                                isFavorite={favorites.includes(canvas.id)}
+                                                onToggleFavorite={() => toggleFavorite(canvas.id)}
+                                                onClick={() => navigate(`/canvas/${canvas.id}`)}
+                                                onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
+                                                onMove={() => setMovingCanvas(canvas)}
+                                                onDelete={() => handleDeleteCanvas(canvas)}
+                                            />
+                                        ))}
                                     </div>
                                 ) : (
-                                    <div className={viewMode === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" : "flex flex-col gap-2.5"}>
-                                        {displayedCanvases.map(canvas => (
-                                            <div
-                                                key={canvas.id}
-                                                onClick={() => navigate(`/canvas/${canvas.id}`)}
-                                                className={`group relative flex rounded-2xl border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#141416] hover:border-amber-500/60 dark:hover:border-amber-500/60 hover:shadow-lg transition-all cursor-pointer overflow-hidden ${
-                                                    viewMode === 'grid' ? 'flex-col' : 'flex-row items-center justify-between p-3.5'
-                                                }`}
-                                            >
-                                                {/* Thumbnail preview */}
-                                                {viewMode === 'grid' ? (
-                                                    <div className="relative aspect-[16/10] w-full bg-stone-950 flex items-center justify-center overflow-hidden border-b border-stone-100 dark:border-stone-800/60">
-                                                        {canvas.thumbnail ? (
-                                                            <img 
-                                                                src={canvas.thumbnail} 
-                                                                alt={canvas.name}
-                                                                className="w-full h-full object-cover object-top opacity-90 group-hover:opacity-100 transition-opacity"
-                                                            />
-                                                        ) : (
-                                                            <div className="flex flex-col items-center gap-1 text-stone-600 dark:text-stone-600">
-                                                                <Flame size={24} className="opacity-40" />
-                                                                <span className="text-[10px] font-mono opacity-60">Empty Canvas</span>
-                                                            </div>
-                                                        )}
-                                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                                                            <span className="text-white text-xs font-bold tracking-wide">Open whiteboard →</span>
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex items-center gap-3 overflow-hidden">
-                                                        <div className="w-12 h-9 rounded-lg bg-stone-950 overflow-hidden shrink-0 flex items-center justify-center border border-stone-200 dark:border-stone-800">
-                                                            {canvas.thumbnail ? (
-                                                                <img src={canvas.thumbnail} alt={canvas.name} className="w-full h-full object-cover" />
-                                                            ) : (
-                                                                <Flame size={14} className="text-stone-600" />
-                                                            )}
-                                                        </div>
-                                                        <div className="overflow-hidden">
-                                                            <h3 className="text-sm font-bold text-stone-900 dark:text-white truncate">
-                                                                {canvas.name}
-                                                            </h3>
-                                                            <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
-                                                                <Clock size={11} />
-                                                                <span>{formatTime(canvas.updated_at)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Card body (for grid view) */}
-                                                {viewMode === 'grid' && (
-                                                    <div className="p-3.5 flex items-center justify-between gap-2">
-                                                        <div className="overflow-hidden flex-1">
-                                                            {editingId === canvas.id ? (
-                                                                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                                                    <TextInput
-                                                                        value={editingName}
-                                                                        onChange={(e) => setEditingName(e.target.value)}
-                                                                        onKeyDown={(e) => {
-                                                                            if (e.key === 'Enter') handleSaveRename(canvas.id, 'canvas');
-                                                                            if (e.key === 'Escape') setEditingId(null);
-                                                                        }}
-                                                                        size="xs"
-                                                                        autoFocus
-                                                                        classNames={{ input: 'h-7 text-xs rounded-lg' }}
-                                                                    />
-                                                                    <button 
-                                                                        onClick={() => handleSaveRename(canvas.id, 'canvas')}
-                                                                        className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
-                                                                    >
-                                                                        <Check size={14} />
-                                                                    </button>
-                                                                    <button 
-                                                                        onClick={() => setEditingId(null)}
-                                                                        className="p-1 text-stone-400 hover:text-stone-600 cursor-pointer bg-transparent border-none"
-                                                                    >
-                                                                        <X size={14} />
-                                                                    </button>
-                                                                </div>
-                                                            ) : (
-                                                                <>
-                                                                    <h3 className="text-xs font-bold text-stone-900 dark:text-white truncate">
-                                                                        {canvas.name}
-                                                                    </h3>
-                                                                    <div className="flex items-center gap-1 text-[10px] text-stone-400 mt-0.5">
-                                                                        <Clock size={10} />
-                                                                        <span>{formatTime(canvas.updated_at)}</span>
-                                                                    </div>
-                                                                </>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="flex items-center gap-0.5 shrink-0">
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => toggleFavorite(canvas.id, e)}
-                                                                className={`p-1 rounded-lg transition-colors border-none bg-transparent cursor-pointer ${
-                                                                    favorites.includes(canvas.id)
-                                                                        ? 'text-rose-500 opacity-100'
-                                                                        : 'text-stone-400 hover:text-rose-500 opacity-0 group-hover:opacity-100'
-                                                                }`}
-                                                                title={favorites.includes(canvas.id) ? 'Remove from favorites' : 'Add to favorites'}
-                                                            >
-                                                                <Heart size={14} className={favorites.includes(canvas.id) ? 'fill-rose-500' : ''} />
-                                                            </button>
-                                                            <Menu position="bottom-end" shadow="md">
-                                                                <Menu.Target>
-                                                                    <button
-                                                                        onClick={(e) => e.stopPropagation()}
-                                                                        className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors border-none bg-transparent cursor-pointer shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100"
-                                                                    >
-                                                                        <MoreVertical size={15} />
-                                                                    </button>
-                                                                </Menu.Target>
-                                                                <Menu.Dropdown className="bg-white dark:bg-[#18181c] border-stone-200 dark:border-stone-800 text-xs">
-                                                                    <Menu.Item
-                                                                        leftSection={<Heart size={13} className={favorites.includes(canvas.id) ? 'fill-rose-500 text-rose-500' : ''} />}
-                                                                        onClick={(e) => toggleFavorite(canvas.id, e)}
-                                                                    >
-                                                                        {favorites.includes(canvas.id) ? 'Unstar Notebook' : 'Star Notebook'}
-                                                                    </Menu.Item>
-                                                                    <Menu.Item
-                                                                        leftSection={<Edit2 size={13} />}
-                                                                        onClick={(e) => handleStartRename(canvas.id, 'canvas', canvas.name, e)}
-                                                                    >
-                                                                        Rename
-                                                                    </Menu.Item>
-                                                                    <Menu.Item
-                                                                        color="red"
-                                                                        leftSection={<Trash2 size={13} />}
-                                                                        onClick={(e) => handleDeleteCanvas(canvas, e)}
-                                                                    >
-                                                                        Move to Trash
-                                                                    </Menu.Item>
-                                                                </Menu.Dropdown>
-                                                            </Menu>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Card actions (for list view) */}
-                                                {viewMode === 'list' && (
-                                                    <div className="flex items-center gap-1">
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => toggleFavorite(canvas.id, e)}
-                                                            className={`p-1.5 rounded-lg transition-colors border-none bg-transparent cursor-pointer ${
-                                                                favorites.includes(canvas.id)
-                                                                    ? 'text-rose-500'
-                                                                    : 'text-stone-400 hover:text-rose-500'
-                                                            }`}
-                                                            title={favorites.includes(canvas.id) ? 'Remove from favorites' : 'Add to favorites'}
-                                                        >
-                                                            <Heart size={15} className={favorites.includes(canvas.id) ? 'fill-rose-500' : ''} />
-                                                        </button>
-                                                        <Menu position="bottom-end" shadow="md">
-                                                            <Menu.Target>
-                                                                <button
-                                                                    onClick={(e) => e.stopPropagation()}
-                                                                    className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors border-none bg-transparent cursor-pointer"
-                                                                >
-                                                                    <MoreVertical size={16} />
-                                                                </button>
-                                                            </Menu.Target>
-                                                            <Menu.Dropdown className="bg-white dark:bg-[#18181c] border-stone-200 dark:border-stone-800 text-xs">
-                                                                <Menu.Item
-                                                                    leftSection={<Heart size={13} className={favorites.includes(canvas.id) ? 'fill-rose-500 text-rose-500' : ''} />}
-                                                                    onClick={(e) => toggleFavorite(canvas.id, e)}
-                                                                >
-                                                                    {favorites.includes(canvas.id) ? 'Unstar Notebook' : 'Star Notebook'}
-                                                                </Menu.Item>
-                                                                <Menu.Item
-                                                                    leftSection={<Edit2 size={13} />}
-                                                                    onClick={(e) => handleStartRename(canvas.id, 'canvas', canvas.name, e)}
-                                                                >
-                                                                    Rename
-                                                                </Menu.Item>
-                                                                <Menu.Item
-                                                                    color="red"
-                                                                    leftSection={<Trash2 size={13} />}
-                                                                    onClick={(e) => handleDeleteCanvas(canvas, e)}
-                                                                >
-                                                                    Move to Trash
-                                                                </Menu.Item>
-                                                            </Menu.Dropdown>
-                                                        </Menu>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
+                                    <div className="flex flex-col gap-1.5">
+                                        {displayedCanvases.map(canvas => {
+                                            const folderName = !currentFolderId && canvas.folder_id
+                                                ? folders.find(f => f.id === canvas.folder_id)?.name
+                                                : undefined;
+                                            return (
+                                                <NotebookRow
+                                                    key={canvas.id}
+                                                    name={canvas.name}
+                                                    folderName={folderName}
+                                                    updatedAt={canvas.updated_at}
+                                                    thumbnail={canvas.thumbnail}
+                                                    isFavorite={favorites.includes(canvas.id)}
+                                                    onToggleFavorite={() => toggleFavorite(canvas.id)}
+                                                    onClick={() => navigate(`/canvas/${canvas.id}`)}
+                                                    onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
+                                                    onMove={() => setMovingCanvas(canvas)}
+                                                    onDelete={() => handleDeleteCanvas(canvas)}
+                                                />
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </section>
@@ -1000,14 +875,14 @@ export default function LibraryScreen() {
                         <div className="flex flex-col items-center justify-center p-12 border border-dashed border-red-300 dark:border-red-900/50 rounded-3xl text-center" role="alert">
                             <AlertCircle size={32} className="text-red-500 mb-2" />
                             <h3 className="text-sm font-bold text-stone-900 dark:text-white mb-1">Couldn&apos;t load trash</h3>
-                            <p className="text-xs text-stone-500 dark:text-stone-400 mb-4">Please check your connection and try again.</p>
-                            <Button
-                                size="xs"
+                            <p className="text-xs text-[var(--lib-text-secondary)] mb-4">Please check your connection and try again.</p>
+                            <LibButton
+                                variant="primary"
+                                size="sm"
                                 onClick={() => void refreshTrash()}
-                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
                             >
                                 Try again
-                            </Button>
+                            </LibButton>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-6">
@@ -1017,101 +892,33 @@ export default function LibraryScreen() {
                             </div>
 
                             {trashData.folders.length === 0 && trashData.canvases.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center p-12 border border-dashed border-stone-300 dark:border-stone-800 rounded-3xl text-center">
-                                    <Trash2 size={32} className="text-stone-400 dark:text-stone-600 mb-2" />
-                                    <h3 className="text-sm font-bold text-stone-900 dark:text-white mb-1">Trash is empty</h3>
-                                    <p className="text-xs text-stone-500 dark:text-stone-400">No deleted folders or notebooks found.</p>
-                                </div>
+                                <EmptyState
+                                    title="Trash is empty"
+                                    description="No deleted folders or notebooks found."
+                                />
                             ) : (
-                                <div className="flex flex-col gap-3">
+                                <div className="flex flex-col gap-2.5">
                                     {trashData.folders.map(folder => (
-                                        <div
+                                        <TrashItemRow
                                             key={folder.id}
-                                            className="flex items-center justify-between p-4 rounded-2xl border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#141416]"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-500">
-                                                    <FolderIcon size={18} />
-                                                </div>
-                                                <div>
-                                                    <span className="text-sm font-bold text-stone-900 dark:text-white">
-                                                        {folder.name}
-                                                    </span>
-                                                    <span className="text-[11px] text-stone-400 block">
-                                                        Deleted {formatTime(folder.deleted_at || undefined)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Button
-                                                    size="xs"
-                                                    variant="light"
-                                                    color="amber"
-                                                    leftSection={<RotateCcw size={13} />}
-                                                    onClick={() => handleRestoreFolder(folder.id)}
-                                                    className="rounded-xl font-bold cursor-pointer"
-                                                >
-                                                    Restore
-                                                </Button>
-                                                <Button
-                                                    size="xs"
-                                                    variant="subtle"
-                                                    color="red"
-                                                    leftSection={<Trash2 size={13} />}
-                                                    onClick={() => handlePermanentDeleteFolder(folder.id)}
-                                                    className="rounded-xl font-bold cursor-pointer"
-                                                >
-                                                    Delete Forever
-                                                </Button>
-                                            </div>
-                                        </div>
+                                            type="folder"
+                                            name={folder.name}
+                                            deletedAt={folder.deleted_at}
+                                            onRestore={() => handleRestoreFolder(folder.id)}
+                                            onPermanentDelete={() => void handlePermanentDeleteFolder(folder.id)}
+                                        />
                                     ))}
 
                                     {trashData.canvases.map(canvas => (
-                                        <div
+                                        <TrashItemRow
                                             key={canvas.id}
-                                            className="flex items-center justify-between p-4 rounded-2xl border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#141416]"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-12 h-9 rounded-lg bg-stone-950 overflow-hidden shrink-0 flex items-center justify-center border border-stone-200 dark:border-stone-800">
-                                                    {canvas.thumbnail ? (
-                                                        <img src={canvas.thumbnail} alt={canvas.name} className="w-full h-full object-cover" />
-                                                    ) : (
-                                                        <Flame size={14} className="text-stone-600" />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <span className="text-sm font-bold text-stone-900 dark:text-white">
-                                                        {canvas.name}
-                                                    </span>
-                                                    <span className="text-[11px] text-stone-400 block">
-                                                        Deleted {formatTime(canvas.deleted_at || undefined)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Button
-                                                    size="xs"
-                                                    variant="light"
-                                                    color="amber"
-                                                    leftSection={<RotateCcw size={13} />}
-                                                    onClick={() => handleRestoreCanvas(canvas.id)}
-                                                    className="rounded-xl font-bold cursor-pointer"
-                                                >
-                                                    Restore
-                                                </Button>
-                                                <Button
-                                                    size="xs"
-                                                    variant="subtle"
-                                                    color="red"
-                                                    leftSection={<Trash2 size={13} />}
-                                                    onClick={() => handlePermanentDeleteCanvas(canvas.id)}
-                                                    className="rounded-xl font-bold cursor-pointer"
-                                                >
-                                                    Delete Forever
-                                                </Button>
-                                            </div>
-                                        </div>
+                                            type="notebook"
+                                            name={canvas.name}
+                                            deletedAt={canvas.deleted_at}
+                                            thumbnail={canvas.thumbnail}
+                                            onRestore={() => handleRestoreCanvas(canvas.id)}
+                                            onPermanentDelete={() => void handlePermanentDeleteCanvas(canvas.id)}
+                                        />
                                     ))}
                                 </div>
                             )}
@@ -1145,19 +952,20 @@ export default function LibraryScreen() {
                         }}
                     />
                     <div className="flex justify-end gap-2">
-                        <Button 
-                            variant="subtle" 
+                        <LibButton
+                            variant="ghost"
+                            size="sm"
                             onClick={() => setCreateFolderModalOpen(false)}
-                            className="rounded-xl text-xs font-semibold"
                         >
                             Cancel
-                        </Button>
-                        <Button 
-                            type="submit" 
-                            className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
+                        </LibButton>
+                        <LibButton
+                            type="submit"
+                            variant="primary"
+                            size="sm"
                         >
                             Create Folder
-                        </Button>
+                        </LibButton>
                     </div>
                 </form>
             </Modal>
@@ -1186,21 +994,65 @@ export default function LibraryScreen() {
                         }}
                     />
                     <div className="flex justify-end gap-2">
-                        <Button 
-                            variant="subtle" 
+                        <LibButton
+                            variant="ghost"
+                            size="sm"
                             onClick={() => setCreateCanvasModalOpen(false)}
-                            className="rounded-xl text-xs font-semibold"
                         >
                             Cancel
-                        </Button>
-                        <Button 
-                            type="submit" 
-                            className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
+                        </LibButton>
+                        <LibButton
+                            type="submit"
+                            variant="primary"
+                            size="sm"
                         >
                             Create & Open
-                        </Button>
+                        </LibButton>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Move to Folder Modal */}
+            <Modal
+                opened={Boolean(movingCanvas)}
+                onClose={() => setMovingCanvas(null)}
+                title={movingCanvas ? `Move "${movingCanvas.name}"` : 'Move notebook'}
+                centered
+                size="sm"
+                classNames={{
+                    content: "bg-white dark:bg-[#18181c] text-stone-900 dark:text-white rounded-2xl p-2",
+                    header: "border-b border-stone-100 dark:border-stone-800/60 pb-3",
+                    title: "font-bold text-sm"
+                }}
+            >
+                <div className="flex flex-col gap-1.5 mt-2">
+                    <button
+                        type="button"
+                        onClick={() => void handleMoveCanvas(null)}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer border border-transparent hover:bg-[var(--lib-bg-raised)] transition-colors ${
+                            movingCanvas?.folder_id == null ? 'bg-[var(--lib-accent-subtle)] text-[var(--lib-accent)] font-semibold' : 'text-[var(--lib-text-primary)] bg-transparent'
+                        }`}
+                    >
+                        <span>Root Library (No folder)</span>
+                        {movingCanvas?.folder_id == null && <Check size={14} />}
+                    </button>
+                    {folders.map(f => (
+                        <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => void handleMoveCanvas(f.id)}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer border border-transparent hover:bg-[var(--lib-bg-raised)] transition-colors ${
+                                movingCanvas?.folder_id === f.id ? 'bg-[var(--lib-accent-subtle)] text-[var(--lib-accent)] font-semibold' : 'text-[var(--lib-text-primary)] bg-transparent'
+                            }`}
+                        >
+                            <span className="flex items-center gap-2 truncate">
+                                <FolderIcon size={14} className="text-[var(--lib-accent)] shrink-0" />
+                                <span className="truncate">{f.name}</span>
+                            </span>
+                            {movingCanvas?.folder_id === f.id && <Check size={14} />}
+                        </button>
+                    ))}
+                </div>
             </Modal>
             {/* Non-blocking slow server notice (same styling as Task 70A) */}
             {isSlow && (
