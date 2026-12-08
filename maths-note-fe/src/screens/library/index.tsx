@@ -216,7 +216,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Folder created',
                 message: `Created "${folder.name}"`,
-                color: 'teal',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -268,7 +268,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Renamed',
                 message: `Saved as "${editingName.trim()}"`,
-                color: 'teal',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -324,7 +324,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Folder restored',
                 message: 'Folder has been restored to your library.',
-                color: 'teal',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -341,7 +341,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Notebook restored',
                 message: 'Notebook has been restored to your library.',
-                color: 'teal',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -454,7 +454,7 @@ export default function LibraryScreen() {
                         </div>
                         <button
                             onClick={() => setActiveTab('all')}
-                            className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer bg-transparent border-none"
+                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none"
                         >
                             Back to All Items
                         </button>
@@ -490,7 +490,7 @@ export default function LibraryScreen() {
                                 <span>Back to Root Library</span>
                             </button>
                             <span className="text-stone-300 dark:text-stone-700">/</span>
-                            <div className="flex items-center gap-1.5 font-bold text-sm text-teal-600 dark:text-teal-400">
+                            <div className="flex items-center gap-1.5 font-bold text-sm text-[var(--lib-text-primary)]">
                                 <FolderIcon size={16} />
                                 <span>{currentFolder.name}</span>
                             </div>
@@ -537,7 +537,7 @@ export default function LibraryScreen() {
                             </p>
                             <Button
                                 onClick={() => void refresh()}
-                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
+                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
                             >
                                 Try again
                             </Button>
@@ -556,7 +556,7 @@ export default function LibraryScreen() {
                             <Button
                                 leftSection={<ArrowLeft size={15} />}
                                 onClick={() => navigate('/library')}
-                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
+                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
                             >
                                 Back to Library
                             </Button>
@@ -598,7 +598,7 @@ export default function LibraryScreen() {
                                                                 />
                                                                 <button 
                                                                     onClick={() => handleSaveRename(folder.id, 'folder')}
-                                                                    className="p-1 text-teal-600 hover:text-teal-700 cursor-pointer bg-transparent border-none"
+                                                                    className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
                                                                     aria-label="Confirm rename"
                                                                 >
                                                                     <Check size={14} />
@@ -676,10 +676,10 @@ export default function LibraryScreen() {
                                                 <div
                                                     key={folder.id}
                                                     onClick={() => navigate(`/library/folder/${folder.id}`)}
-                                                    className="group relative flex items-center justify-between p-4 rounded-2xl border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#141416] hover:border-teal-500/50 dark:hover:border-teal-500/50 hover:shadow-md transition-all cursor-pointer select-none"
+                                                    className="group relative flex items-center justify-between p-4 rounded-2xl border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#141416] hover:border-[var(--lib-accent)]/50 hover:shadow-md transition-all cursor-pointer select-none"
                                                 >
                                                     <div className="flex items-center gap-3 overflow-hidden">
-                                                        <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 shrink-0">
+                                                        <div className="p-2.5 rounded-xl bg-[var(--lib-accent-subtle)] text-[var(--lib-accent)] shrink-0">
                                                             <FolderIcon size={20} />
                                                         </div>
                                                         {editingId === folder.id ? (
@@ -697,7 +697,7 @@ export default function LibraryScreen() {
                                                                 />
                                                                 <button 
                                                                     onClick={() => handleSaveRename(folder.id, 'folder')}
-                                                                    className="p-1 text-teal-600 hover:text-teal-700 cursor-pointer bg-transparent border-none"
+                                                                    className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
                                                                 >
                                                                     <Check size={14} />
                                                                 </button>
@@ -764,7 +764,7 @@ export default function LibraryScreen() {
                                         <button
                                             type="button"
                                             onClick={() => setShowAllNotebooks(prev => !prev)}
-                                            className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors cursor-pointer bg-transparent border-none p-0 select-none"
+                                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 select-none"
                                         >
                                             {showAllNotebooks ? 'Show recent only' : `View all (${sortedCanvases.length}) →`}
                                         </button>
@@ -788,7 +788,7 @@ export default function LibraryScreen() {
                                             <Button
                                                 leftSection={<FilePlus size={15} />}
                                                 onClick={() => setCreateCanvasModalOpen(true)}
-                                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
+                                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs h-9 border-none cursor-pointer"
                                             >
                                                 Create Notebook
                                             </Button>
@@ -863,7 +863,7 @@ export default function LibraryScreen() {
                                                                     />
                                                                     <button 
                                                                         onClick={() => handleSaveRename(canvas.id, 'canvas')}
-                                                                        className="p-1 text-teal-600 hover:text-teal-700 cursor-pointer bg-transparent border-none"
+                                                                        className="p-1 text-[var(--lib-accent)] hover:text-[var(--lib-accent-hover)] cursor-pointer bg-transparent border-none"
                                                                     >
                                                                         <Check size={14} />
                                                                     </button>
@@ -1004,7 +1004,7 @@ export default function LibraryScreen() {
                             <Button
                                 size="xs"
                                 onClick={() => void refreshTrash()}
-                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs border-none cursor-pointer"
+                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
                             >
                                 Try again
                             </Button>
@@ -1046,7 +1046,7 @@ export default function LibraryScreen() {
                                                 <Button
                                                     size="xs"
                                                     variant="light"
-                                                    color="teal"
+                                                    color="amber"
                                                     leftSection={<RotateCcw size={13} />}
                                                     onClick={() => handleRestoreFolder(folder.id)}
                                                     className="rounded-xl font-bold cursor-pointer"
@@ -1093,7 +1093,7 @@ export default function LibraryScreen() {
                                                 <Button
                                                     size="xs"
                                                     variant="light"
-                                                    color="teal"
+                                                    color="amber"
                                                     leftSection={<RotateCcw size={13} />}
                                                     onClick={() => handleRestoreCanvas(canvas.id)}
                                                     className="rounded-xl font-bold cursor-pointer"
@@ -1154,7 +1154,7 @@ export default function LibraryScreen() {
                         </Button>
                         <Button 
                             type="submit" 
-                            className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs border-none"
+                            className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
                         >
                             Create Folder
                         </Button>
@@ -1195,7 +1195,7 @@ export default function LibraryScreen() {
                         </Button>
                         <Button 
                             type="submit" 
-                            className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs border-none"
+                            className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold rounded-xl text-xs border-none cursor-pointer"
                         >
                             Create & Open
                         </Button>

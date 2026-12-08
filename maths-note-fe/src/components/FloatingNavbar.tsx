@@ -72,7 +72,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                 <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                     <Link to="/" className="group flex items-center select-none text-decoration-none pl-1 sm:pl-2">
                         <span className="text-lg sm:text-xl font-black tracking-tight text-stone-900 dark:text-white group-hover:opacity-90 transition-opacity">
-                            solve<span className="text-amber-500">IQ</span>
+                            solve<span className="text-[var(--lib-accent)]">IQ</span>
                         </span>
                     </Link>
 
@@ -99,7 +99,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                         onTabChange('all');
                                         onSelectFolder?.(null);
                                     }}
-                                    className="text-xs font-semibold rounded-xl text-teal-600 dark:text-teal-400 p-2"
+                                    className="text-xs font-semibold rounded-xl text-[var(--lib-text-primary)] hover:underline p-2"
                                 >
                                     Back to Root Library
                                 </Menu.Item>
@@ -141,12 +141,12 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                     {folders.map(f => (
                                         <Menu.Item
                                             key={f.id}
-                                            leftSection={<FolderIcon size={14} className="text-amber-500 shrink-0" />}
+                                            leftSection={<FolderIcon size={14} className="text-[var(--lib-accent)] shrink-0" />}
                                             onClick={() => {
                                                 onTabChange('all');
                                                 onSelectFolder?.(f.id);
                                             }}
-                                            className={`text-xs rounded-xl p-2 ${currentFolder?.id === f.id ? 'font-bold bg-stone-100 dark:bg-stone-800 text-teal-600 dark:text-teal-400' : 'text-stone-700 dark:text-stone-300'}`}
+                                            className={`text-xs rounded-xl p-2 ${currentFolder?.id === f.id ? 'font-bold bg-stone-100 dark:bg-stone-800 text-[var(--lib-accent)]' : 'text-stone-700 dark:text-stone-300'}`}
                                         >
                                             <span className="truncate max-w-[170px] block">{f.name}</span>
                                         </Menu.Item>
@@ -235,7 +235,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         <Menu.Target>
                             <button
                                 type="button"
-                                className="h-9 px-4 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_4px_16px_rgba(234,88,12,0.25)] hover:shadow-[0_6px_20px_rgba(234,88,12,0.35)] active:scale-95 transition-all cursor-pointer border-none outline-none select-none shrink-0"
+                                className="h-9 px-4 rounded-full bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold text-xs flex items-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer border-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] select-none shrink-0"
                                 aria-label="Create new notebook or folder"
                             >
                                 <Plus size={14} strokeWidth={2.5} />
@@ -245,14 +245,14 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         </Menu.Target>
                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-stone-800 p-2 rounded-2xl shadow-2xl z-50 min-w-[180px]">
                             <Menu.Item
-                                leftSection={<FilePlus size={15} className="text-orange-500" />}
+                                leftSection={<FilePlus size={15} className="text-[var(--lib-accent)]" />}
                                 onClick={onCreateCanvas}
                                 className="text-xs font-semibold rounded-xl p-2.5"
                             >
                                 New Notebook
                             </Menu.Item>
                             <Menu.Item
-                                leftSection={<FolderPlus size={15} className="text-teal-500" />}
+                                leftSection={<FolderPlus size={15} className="text-[var(--lib-accent)]" />}
                                 onClick={onCreateFolder}
                                 className="text-xs font-semibold rounded-xl p-2.5"
                             >

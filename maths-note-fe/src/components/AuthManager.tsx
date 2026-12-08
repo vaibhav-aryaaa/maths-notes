@@ -557,31 +557,7 @@ export function AuthManager({
                                 <span className="text-xs font-semibold text-stone-750 dark:text-stone-200 max-w-[110px] truncate">
                                     {displayName || user.email?.split('@')[0]}
                                 </span>
-                                <div className="relative">
-                                    <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-teal-500 text-white font-bold text-xs shadow-xs">
-                                        {user.user_metadata?.avatar_url ? (
-                                            <img 
-                                                src={user.user_metadata.avatar_url} 
-                                                alt="Profile" 
-                                                className="w-full h-full object-cover" 
-                                                referrerPolicy="no-referrer"
-                                            />
-                                        ) : (
-                                            getInitials()
-                                        )}
-                                    </div>
-                                    <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
-                                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 border-2 border-white dark:border-black"></span>
-                                    </span>
-                                </div>
-                            </button>
-                        ) : (
-                            <button
-                                className="bg-amber-500 hover:bg-amber-600 text-white font-bold h-9 w-9 rounded-full flex items-center justify-center cursor-pointer shadow-md select-none hover:scale-105 active:scale-95 transition-all font-sans text-sm border-none outline-none relative"
-                                title={`Signed in as ${user.email}`}
-                                aria-label={`Signed in as ${user.email}`}
-                            >
-                                <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-amber-500">
+                                <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-stone-200 dark:bg-stone-800 text-[var(--lib-text-primary)] font-bold text-xs shadow-xs">
                                     {user.user_metadata?.avatar_url ? (
                                         <img 
                                             src={user.user_metadata.avatar_url} 
@@ -593,9 +569,25 @@ export function AuthManager({
                                         getInitials()
                                     )}
                                 </div>
-                                <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 translate-x-0.5 translate-y-0.5">
-                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-400 border-2 border-slate-50 dark:border-black"></span>
-                                </span>
+                            </button>
+                        ) : (
+                            <button
+                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold h-9 w-9 rounded-full flex items-center justify-center cursor-pointer shadow-md select-none hover:scale-105 active:scale-95 transition-all font-sans text-sm border-none outline-none relative"
+                                title={`Signed in as ${user.email}`}
+                                aria-label={`Signed in as ${user.email}`}
+                            >
+                                <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-[var(--lib-accent)]">
+                                    {user.user_metadata?.avatar_url ? (
+                                        <img 
+                                            src={user.user_metadata.avatar_url} 
+                                            alt="Profile" 
+                                            className="w-full h-full object-cover" 
+                                            referrerPolicy="no-referrer"
+                                        />
+                                    ) : (
+                                        getInitials()
+                                    )}
+                                </div>
                             </button>
                         )}
                     </Menu.Target>
