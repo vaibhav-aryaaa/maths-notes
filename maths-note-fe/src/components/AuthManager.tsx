@@ -180,7 +180,7 @@ export function AuthManager({
             notifications.show({
                 title: 'Reset Link Sent',
                 message: 'If an account exists for that email, a password reset link has been sent to it.',
-                color: 'teal',
+                color: 'amber',
                 autoClose: 8000,
             });
             setIsForgotPassword(false);
@@ -223,7 +223,7 @@ export function AuthManager({
             notifications.show({
                 title: 'Data Purged Successfully',
                 message: 'All your account history data has been permanently deleted.',
-                color: 'teal',
+                color: 'amber',
             });
             setConfirmPurge(false);
             setOpened(false);
@@ -275,14 +275,14 @@ export function AuthManager({
                 {user ? (
                     /* Logged In View */
                     <Stack gap="md">
-                            <Alert color="teal" title="Sync Status: Active" icon={<Cloud size={16} />} classNames={{ root: "rounded-xl border border-teal-200/50 dark:border-teal-900/30" }}>
+                            <Alert color="amber" title="Sync Status: Active" icon={<Cloud size={16} />} classNames={{ root: "rounded-xl border border-[var(--lib-border)] bg-[var(--lib-accent-subtle)]" }}>
                                 Your canvas solves and history entries are actively synced to secure cloud storage.
                             </Alert>
 
                             <div>
                                 <Text size="xs" c="dimmed" className="font-semibold uppercase tracking-wider mb-1">Signed In As</Text>
                                 {displayName && <Text size="sm" className="font-extrabold text-stone-850 dark:text-stone-100">{displayName}</Text>}
-                                <Text size="sm" className="font-bold text-teal-600 dark:text-teal-400 font-mono">{user.email}</Text>
+                                <Text size="sm" className="font-bold text-[var(--lib-text-primary)] font-mono">{user.email}</Text>
                             </div>
 
                             <Group grow gap="sm" mt="md">
@@ -352,14 +352,14 @@ export function AuthManager({
                                     onChange={(e) => setEmail(e.target.value)}
                                     required
                                     classNames={{
-                                        input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-teal-500 h-10 px-3",
+                                        input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-[var(--lib-accent)] focus:ring-2 focus:ring-[var(--lib-accent-ring)] h-10 px-3",
                                         label: "text-stone-700 dark:text-stone-300 text-xs font-bold mb-1"
                                     }}
                                 />
 
                                 <Button 
                                     type="submit" 
-                                    className="bg-teal-600 hover:bg-teal-700 text-white font-bold h-10 mt-2 rounded-xl border-none"
+                                    className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold h-10 mt-2 rounded-xl border-none"
                                 >
                                     Send Reset Link
                                 </Button>
