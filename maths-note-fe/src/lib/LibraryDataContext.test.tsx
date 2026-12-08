@@ -35,11 +35,14 @@ vi.mock('@/components/AuthManager', () => ({
 }));
 
 vi.mock('@/components/FolderFloat', () => ({
-    FolderFloat: ({ label, sublabel, onFolderClick }: any) => (
-        <button type="button" onClick={onFolderClick}>
-            <span>{label}</span>
-            <span>{sublabel}</span>
-        </button>
+    FolderFloat: ({ label, sublabel, onFolderClick, actionsMenu }: any) => (
+        <div>
+            <button type="button" onClick={onFolderClick}>
+                <span>{label}</span>
+                <span>{sublabel}</span>
+            </button>
+            {actionsMenu}
+        </div>
     ),
 }));
 
@@ -627,7 +630,7 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         expect(canvasesApi.fetchTrash).toHaveBeenCalledTimes(1);
 
         // Close Trash
-        fireEvent.click(screen.getByText('Back to All Items'));
+        fireEvent.click(screen.getByText('Back to Library'));
         await waitFor(() => {
             expect(screen.getByText('Algebra Notes')).toBeTruthy();
         });
@@ -800,5 +803,88 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         expect(menuBtn).toBeTruthy();
         menuBtn.focus();
         expect(document.activeElement).toBe(menuBtn);
+    });
+
+    it('Task 73D: search input has placeholder "Search notebooks" and aria-label, and old text is gone', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            const input = screen.getByRole('textbox', { name: 'Search notebooks' });
+            expect(input).toBeTruthy();
+            expect(input.getAttribute('placeholder')).toBe('Search notebooks');
+        });
+        expect(screen.queryByPlaceholderText(/models, datasets/i)).toBeNull();
+    });
+
+    it('Task 73D: layout, favourites, and theme buttons update aria-label with state and favourites has aria-pressed', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Switch to list view' })).toBeTruthy();
+        });
+
+        const layoutBtn = screen.getByRole('button', { name: 'Switch to list view' });
+        fireEvent.click(layoutBtn);
+        expect(screen.getByRole('button', { name: 'Switch to grid view' })).toBeTruthy();
+
+        const favBtn = screen.getByRole('button', { name: 'Show favourites only' });
+        expect(favBtn.getAttribute('aria-pressed')).toBe('false');
+        fireEvent.click(favBtn);
+        const favActiveBtn = screen.getByRole('button', { name: 'Show all notebooks' });
+        expect(favActiveBtn.getAttribute('aria-pressed')).toBe('true');
+
+        const themeBtn = screen.getByRole('button', { name: /Switch to (dark|light) mode/i });
+        const initialThemeLabel = themeBtn.getAttribute('aria-label');
+        fireEvent.click(themeBtn);
+        expect(themeBtn.getAttribute('aria-label')).not.toBe(initialThemeLabel);
+    });
+
+    it('Task 73D: inside a folder, breadcrumb reads "Library" (button) then folder name (not a button)', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Calculus' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([]);
+
+        renderWithApp('/library/folder/f1');
+
+        await waitFor(() => {
+            const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+            expect(nav).toBeTruthy();
+            const libBtn = screen.getByRole('button', { name: 'Library' });
+            expect(nav.contains(libBtn)).toBe(true);
+            expect(screen.queryByRole('button', { name: 'Calculus' })).toBeNull();
+            expect(nav.textContent).toContain('Calculus');
+        });
+    });
+
+    it('Task 73D: notebook card menu, heart, and folder menu are reachable with Tab (focusable and not tabIndex=-1)', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Calculus' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Note 1', updated_at: new Date().toISOString() },
+        ]);
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Note 1')).toBeTruthy();
+        });
+
+        const cardMenu = screen.getByRole('button', { name: 'Notebook options' });
+        const heartBtn = screen.getByRole('button', { name: 'Add to favorites' });
+        const folderMenu = screen.getByRole('button', { name: 'Folder options' });
+
+        for (const el of [cardMenu, heartBtn, folderMenu]) {
+            expect(el.getAttribute('tabindex')).not.toBe('-1');
+            el.focus();
+            expect(document.activeElement).toBe(el);
+        }
     });
 });

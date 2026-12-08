@@ -167,7 +167,7 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsRenaming(false)}
-                            className="p-1 text-[var(--lib-text-tertiary)] hover:text-[var(--lib-text-primary)] cursor-pointer border-none bg-transparent"
+                            className="p-1 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] cursor-pointer border-none bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-sm)]"
                             aria-label="Cancel rename"
                         >
                             <X size={13} strokeWidth={1.5} />

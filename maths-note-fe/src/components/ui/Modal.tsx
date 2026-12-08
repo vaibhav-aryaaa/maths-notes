@@ -51,7 +51,7 @@ export const Modal: React.FC<ModalProps> = ({ opened, onClose, title, children, 
                         type="button"
                         onClick={onClose}
                         aria-label="Close modal"
-                        className="p-1 rounded-[var(--lib-radius-sm)] text-[var(--lib-text-tertiary)] hover:text-[var(--lib-text-primary)] hover:bg-[var(--lib-bg-raised)] cursor-pointer border-none bg-transparent lib-motion outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
+                        className="p-1 rounded-[var(--lib-radius-sm)] text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-[var(--lib-bg-raised)] cursor-pointer border-none bg-transparent lib-motion outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
                     >
                         <X size={16} strokeWidth={1.5} />
                     </button>

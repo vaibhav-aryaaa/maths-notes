@@ -81,14 +81,14 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         <Menu.Target>
                             <button
                                 type="button"
-                                className="h-9 px-3.5 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center gap-2 text-xs font-semibold text-stone-750 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white transition-all cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none"
+                                className="h-9 px-3.5 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center gap-2 text-xs font-semibold text-stone-750 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white transition-all cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
                                 aria-label="Library Navigation Menu"
                             >
-                                <BookOpen size={14} className="text-stone-500 dark:text-stone-400 shrink-0" />
+                                <BookOpen size={14} className="text-[var(--lib-text-secondary)] shrink-0" />
                                 <span className="max-w-[120px] sm:max-w-[160px] truncate">
                                     {activeTab === 'trash' ? 'Trash' : (currentFolder ? currentFolder.name : 'Library')}
                                 </span>
-                                <ChevronDown size={12} className="text-stone-400 dark:text-stone-500 shrink-0 ml-0.5" />
+                                <ChevronDown size={12} className="text-[var(--lib-text-secondary)] shrink-0 ml-0.5" />
                             </button>
                         </Menu.Target>
                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-stone-800 p-2 rounded-2xl shadow-2xl z-50 min-w-[220px]">
@@ -116,7 +116,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                 <div className="flex items-center justify-between w-full">
                                     <span>All Notebooks</span>
                                     {notebookCount !== undefined && (
-                                        <span className="text-[10px] text-stone-400 dark:text-stone-500 ml-2">({notebookCount})</span>
+                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({notebookCount})</span>
                                     )}
                                 </div>
                             </Menu.Item>
@@ -129,7 +129,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                 <div className="flex items-center justify-between w-full">
                                     <span>Trash</span>
                                     {trashCount !== undefined && (
-                                        <span className="text-[10px] text-stone-400 dark:text-stone-500 ml-2">({trashCount})</span>
+                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({trashCount})</span>
                                     )}
                                 </div>
                             </Menu.Item>
@@ -137,7 +137,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                             {folders.length > 0 && (
                                 <>
                                     <Menu.Divider className="my-1.5 border-stone-100 dark:border-stone-800" />
-                                    <Menu.Label className="text-[10px] uppercase font-bold tracking-wider text-stone-400 px-2 py-1">Folders</Menu.Label>
+                                    <Menu.Label className="text-[11px] uppercase font-bold tracking-wider text-[var(--lib-text-secondary)] px-2 py-1">Folders</Menu.Label>
                                     {folders.map(f => (
                                         <Menu.Item
                                             key={f.id}
@@ -163,14 +163,15 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder="Search notebooks, models, datasets..."
-                        className="w-full bg-transparent border-none outline-none text-[11px] sm:text-[11.5px] text-stone-850 dark:text-stone-100 placeholder:text-stone-400/75 dark:placeholder:text-stone-500/75 font-normal tracking-[0.01em] mr-2"
+                        placeholder="Search notebooks"
+                        aria-label="Search notebooks"
+                        className="w-full bg-transparent border-none outline-none text-[11px] sm:text-[11.5px] text-[var(--lib-text-primary)] placeholder:text-[var(--lib-text-secondary)] font-normal tracking-[0.01em] mr-2"
                     />
                     {searchQuery ? (
                         <button
                             type="button"
                             onClick={() => onSearchChange('')}
-                            className="w-7 h-7 rounded-full text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                            className="w-7 h-7 rounded-full text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] flex items-center justify-center cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
                             title="Clear search"
                             aria-label="Clear search"
                         >
@@ -193,8 +194,8 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         <button
                             type="button"
                             onClick={onToggleViewMode}
-                            className="w-9 h-9 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none"
-                            aria-label="Toggle layout view"
+                            className="w-9 h-9 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center justify-center text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
+                            aria-label={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
                         >
                             {viewMode === 'grid' ? <ListIcon size={15} /> : <LayoutGrid size={15} />}
                         </button>
@@ -202,18 +203,19 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
 
                     {/* Favorites Filter Button */}
                     {onToggleFavorites && (
-                        <Tooltip label={showFavoritesOnly ? 'Show all notebooks' : 'Filter favorites'}>
+                        <Tooltip label={showFavoritesOnly ? 'Show all notebooks' : 'Show favourites only'}>
                             <button
                                 type="button"
                                 onClick={onToggleFavorites}
-                                className={`w-9 h-9 rounded-full border transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none flex items-center justify-center ${
+                                className={`w-9 h-9 rounded-full border transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] ${
                                     showFavoritesOnly
-                                        ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900 text-rose-500'
-                                        : 'bg-white dark:bg-stone-900 border-stone-200/70 dark:border-stone-800 text-stone-400 hover:text-rose-500 hover:border-rose-200'
+                                        ? 'bg-[var(--lib-accent-subtle)] border-[var(--lib-accent)]/40 text-[var(--lib-accent)]'
+                                        : 'bg-white dark:bg-stone-900 border-stone-200/70 dark:border-stone-800 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:border-stone-300 dark:hover:border-stone-700'
                                 }`}
-                                aria-label="Toggle favorites filter"
+                                aria-label={showFavoritesOnly ? 'Show all notebooks' : 'Show favourites only'}
+                                aria-pressed={showFavoritesOnly}
                             >
-                                <Heart size={15} className={showFavoritesOnly ? 'fill-rose-500 text-rose-500' : 'text-rose-500'} />
+                                <Heart size={15} className={showFavoritesOnly ? 'fill-[var(--lib-accent)] text-[var(--lib-accent)]' : ''} />
                             </button>
                         </Tooltip>
                     )}
@@ -223,8 +225,8 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         <button
                             type="button"
                             onClick={onToggleColorScheme}
-                            className="w-9 h-9 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none"
-                            aria-label="Toggle color scheme"
+                            className="w-9 h-9 rounded-full bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 flex items-center justify-center text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
+                            aria-label={colorScheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                         >
                             {colorScheme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                         </button>

@@ -317,7 +317,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Folder moved to trash',
                 message: `"${folder.name}" moved to trash. Any notebooks inside are moved to root.`,
-                color: 'blue',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -335,7 +335,7 @@ export default function LibraryScreen() {
             notifications.show({
                 title: 'Notebook moved to trash',
                 message: `"${canvas.name}" was moved to trash.`,
-                color: 'blue',
+                color: 'amber',
             });
         } catch (err: any) {
             notifications.show({
@@ -479,28 +479,28 @@ export default function LibraryScreen() {
                         <div className="flex items-center gap-2">
                             <Trash2 size={18} className="text-red-500" />
                             <h1 className="text-base font-bold text-stone-900 dark:text-white m-0">Trash</h1>
-                            <span className="text-xs text-stone-400">({trashData.folders.length + trashData.canvases.length} items)</span>
+                            <span className="text-xs text-[var(--lib-text-secondary)]">({trashData.folders.length + trashData.canvases.length} items)</span>
                         </div>
                         <button
                             onClick={() => setActiveTab('all')}
-                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none"
+                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
                         >
-                            Back to All Items
+                            Back to Library
                         </button>
                     </div>
                 )}
 
                 {/* Favorites Active Banner */}
                 {showFavoritesOnly && activeTab === 'all' && (
-                    <div className="flex items-center justify-between pb-2 border-b border-rose-200/50 dark:border-rose-900/30">
+                    <div className="flex items-center justify-between pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
                         <div className="flex items-center gap-2">
-                            <Heart size={16} className="text-rose-500 fill-rose-500" />
-                            <span className="text-xs font-bold text-rose-600 dark:text-rose-400">Filtered by Favorites</span>
-                            <span className="text-xs text-stone-400">({filteredCanvases.length} notes)</span>
+                            <Heart size={16} className="text-[var(--lib-accent)] fill-[var(--lib-accent)]" />
+                            <span className="text-xs font-bold text-[var(--lib-text-primary)]">Filtered by Favourites</span>
+                            <span className="text-xs text-[var(--lib-text-secondary)]">({filteredCanvases.length} notes)</span>
                         </div>
                         <button
                             onClick={() => setShowFavoritesOnly(false)}
-                            className="text-xs font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer bg-transparent border-none"
+                            className="text-xs font-semibold text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
                         >
                             Clear Filter
                         </button>
@@ -509,22 +509,23 @@ export default function LibraryScreen() {
 
                 {/* Folder Breadcrumb */}
                 {currentFolder && activeTab === 'all' && (
-                    <div className="flex items-center justify-between pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
+                    <nav aria-label="Breadcrumb" className="flex items-center justify-between pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
                         <div className="flex items-center gap-2">
                             <button
+                                type="button"
                                 onClick={() => navigate('/library')}
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
                             >
                                 <ArrowLeft size={14} />
-                                <span>Back to Root Library</span>
+                                <span>Library</span>
                             </button>
-                            <span className="text-stone-300 dark:text-stone-700">/</span>
-                            <div className="flex items-center gap-1.5 font-bold text-sm text-[var(--lib-text-primary)]">
+                            <span className="text-[var(--lib-text-secondary)]">/</span>
+                            <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--lib-text-primary)]">
                                 <FolderIcon size={16} />
                                 <span>{currentFolder.name}</span>
                             </div>
                         </div>
-                    </div>
+                    </nav>
                 )}
 
                 {/* Cached refresh failure banner */}
@@ -561,7 +562,7 @@ export default function LibraryScreen() {
                             <h3 className="text-base font-bold text-stone-900 dark:text-white mb-1">
                                 Couldn&apos;t load your library
                             </h3>
-                            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-4">
+                            <p className="text-xs text-[var(--lib-text-secondary)] max-w-sm mb-4">
                                 The server may be waking up or unreachable. Please try again.
                             </p>
                             <LibButton

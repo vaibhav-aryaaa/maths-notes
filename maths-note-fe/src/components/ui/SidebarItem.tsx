@@ -44,7 +44,7 @@ export const SidebarItem: React.FC<SidebarItemProps> = ({
             )}
 
             <div className="flex items-center gap-2 overflow-hidden min-w-0">
-                <span className={`shrink-0 ${active ? 'text-[var(--lib-accent)]' : 'text-[var(--lib-text-tertiary)]'}`}>
+                <span className={`shrink-0 ${active ? 'text-[var(--lib-accent)]' : 'text-[var(--lib-text-secondary)]'}`}>
                     {icon}
                 </span>
                 <span className="truncate">{label}</span>
