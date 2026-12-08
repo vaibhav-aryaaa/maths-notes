@@ -89,10 +89,8 @@ export default function LibraryScreen() {
             return [];
         }
     });
-    const [showAllNotebooks, setShowAllNotebooks] = useState(false);
     const [mountTime] = useState(() => Date.now());
-    const RECENT_LIMIT = 4;
-    const RECENT_DAYS_THRESHOLD = 30; // Days threshold for recent notebooks
+    const RECENT_DAYS = 30;
 
     const toggleFavorite = (canvasId: string, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
@@ -153,7 +151,7 @@ export default function LibraryScreen() {
         return folders.find(f => f.id === currentFolderId) || null;
     }, [folders, currentFolderId]);
 
-    const RECENT_DAYS = 30;
+    const isSearching = Boolean(searchQuery.trim());
 
     // Derived counts for the header view switcher
     const unfiledCanvasesCount = useMemo(
@@ -169,58 +167,42 @@ export default function LibraryScreen() {
         [canvases, favorites]
     );
 
-    // Filter items by search
+    // Filter items by view or global search
     const filteredFolders = useMemo(() => {
-        if (currentFolderId) return []; // Folders are only shown at root
-        if (!searchQuery.trim()) return folders;
-        return folders.filter(f => f.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [folders, currentFolderId, searchQuery]);
+        if (isSearching) {
+            const q = searchQuery.trim().toLowerCase();
+            return folders.filter(f => f.name.toLowerCase().includes(q));
+        }
+        if (currentView !== 'library') return [];
+        return folders;
+    }, [folders, currentView, isSearching, searchQuery]);
 
     const filteredCanvases = useMemo(() => {
-        let list = currentFolderId
-            ? canvases.filter(c => c.folder_id === currentFolderId)
-            : canvases;
-        if (currentView === 'favorites' && !searchQuery.trim()) {
-            list = list.filter(c => favorites.includes(c.id));
+        if (isSearching) {
+            const q = searchQuery.trim().toLowerCase();
+            return canvases.filter(c => c.name.toLowerCase().includes(q));
         }
-        if (!searchQuery.trim()) return list;
-        return list.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [canvases, currentFolderId, currentView, searchQuery, favorites]);
+        if (currentView === 'folder' && currentFolderId) {
+            return canvases.filter(c => c.folder_id === currentFolderId);
+        }
+        if (currentView === 'recent') {
+            const cutoff = mountTime - RECENT_DAYS * 24 * 60 * 60 * 1000;
+            return canvases.filter(c => c.updated_at && new Date(c.updated_at).getTime() >= cutoff);
+        }
+        if (currentView === 'favorites') {
+            return canvases.filter(c => favorites.includes(c.id));
+        }
+        // 'library' root view: only unfiled notebooks (folder_id == null)
+        return canvases.filter(c => !c.folder_id);
+    }, [canvases, currentView, currentFolderId, isSearching, searchQuery, favorites, mountTime]);
 
-    const sortedCanvases = useMemo(() => {
+    const displayedCanvases = useMemo(() => {
         return [...filteredCanvases].sort((a, b) => {
             const tA = a.updated_at ? new Date(a.updated_at).getTime() : 0;
             const tB = b.updated_at ? new Date(b.updated_at).getTime() : 0;
             return tB - tA;
         });
     }, [filteredCanvases]);
-
-    const recentCanvases = useMemo(() => {
-        if (searchQuery.trim() || currentFolderId) {
-            return sortedCanvases;
-        }
-        const cutoff = mountTime - RECENT_DAYS_THRESHOLD * 24 * 60 * 60 * 1000;
-        const recentOnly = sortedCanvases.filter(c => {
-            if (!c.updated_at) return false;
-            return new Date(c.updated_at).getTime() >= cutoff;
-        });
-
-        // Show notebooks active within threshold up to RECENT_LIMIT
-        if (recentOnly.length > 0) {
-            return recentOnly.slice(0, RECENT_LIMIT);
-        }
-        // Fallback: if all existing notebooks are older than threshold, show latest 2
-        return sortedCanvases.slice(0, Math.min(RECENT_LIMIT, 2));
-    }, [sortedCanvases, searchQuery, currentFolderId, mountTime]);
-
-    const hasMoreThanRecent = !currentFolderId && !searchQuery.trim() && recentCanvases.length < sortedCanvases.length;
-
-    const displayedCanvases = useMemo(() => {
-        if (searchQuery.trim() || currentFolderId || showAllNotebooks || !hasMoreThanRecent) {
-            return sortedCanvases;
-        }
-        return recentCanvases;
-    }, [sortedCanvases, recentCanvases, searchQuery, currentFolderId, showAllNotebooks, hasMoreThanRecent]);
 
     // Handlers
     const handleCreateFolder = async (e: React.FormEvent) => {
@@ -551,7 +533,7 @@ export default function LibraryScreen() {
                 )}
 
                 {/* Content View */}
-                {currentView !== 'trash' ? (
+                {currentView !== 'trash' || isSearching ? (
                     dataStatus === 'loading' || dataStatus === 'idle' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse" data-testid="library-skeleton">
                             {[...Array(6)].map((_, i) => (
@@ -581,7 +563,7 @@ export default function LibraryScreen() {
                                 Try again
                             </LibButton>
                         </div>
-                    ) : currentFolderId && !currentFolder ? (
+                    ) : currentFolderId && !currentFolder && !isSearching ? (
                         <div className="flex flex-col items-center justify-center p-12 border border-dashed border-stone-300 dark:border-stone-800 rounded-3xl bg-white/50 dark:bg-[#121214]/50 text-center">
                             <div className="p-4 rounded-full bg-stone-500/10 text-stone-500 mb-3">
                                 <FolderIcon size={28} />
@@ -603,8 +585,8 @@ export default function LibraryScreen() {
                         </div>
                     ) : (
                         <div className="flex flex-col gap-6">
-                            {/* Folders Section (Only shown at root) */}
-                            {!currentFolderId && filteredFolders.length > 0 && (
+                            {/* Folders Section (Shown at root Library or during global search) */}
+                            {(currentView === 'library' || isSearching) && filteredFolders.length > 0 && (
                                 <section>
                                     <h2 className="text-sm font-semibold text-[var(--lib-text-secondary)] mb-3 flex items-baseline gap-1.5">
                                         <span>Folders</span>
@@ -806,31 +788,59 @@ export default function LibraryScreen() {
                                 <div className="flex items-center justify-between mb-3">
                                     <h2 className="text-sm font-semibold text-[var(--lib-text-secondary)] m-0 flex items-baseline gap-1.5">
                                         <span>
-                                            {hasMoreThanRecent && !showAllNotebooks ? 'Recent notebooks' : 'Notebooks'}
+                                            {isSearching
+                                                ? 'Search results'
+                                                : currentView === 'recent'
+                                                  ? 'Recent notebooks'
+                                                  : currentView === 'favorites'
+                                                    ? 'Favourites'
+                                                    : 'Notebooks'}
                                         </span>
                                         <span className="text-xs font-normal opacity-75">{displayedCanvases.length}</span>
                                     </h2>
-                                    {(hasMoreThanRecent || showAllNotebooks) && (
+                                    {isSearching && (
                                         <button
                                             type="button"
-                                            onClick={() => setShowAllNotebooks(prev => !prev)}
-                                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 select-none"
+                                            onClick={() => setSearchQuery('')}
+                                            className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
                                         >
-                                            {showAllNotebooks ? 'Show recent only' : `View all (${sortedCanvases.length}) →`}
+                                            Clear search
                                         </button>
                                     )}
                                 </div>
 
                                 {displayedCanvases.length === 0 && filteredFolders.length === 0 ? (
+                                    isSearching ? (
+                                        <EmptyState
+                                            title="No matching items found"
+                                            description="Try clearing your search query to see all notebooks and folders."
+                                            actionLabel="Clear search"
+                                            onAction={() => setSearchQuery('')}
+                                        />
+                                    ) : currentView === 'recent' ? (
+                                        <EmptyState
+                                            title="Nothing edited in the last 30 days"
+                                            description="Notebooks you create or edit will appear here."
+                                        />
+                                    ) : currentView === 'favorites' ? (
+                                        <EmptyState
+                                            title="No favourite notebooks yet"
+                                            description="Click the heart icon on any notebook to star it for quick access."
+                                        />
+                                    ) : (
+                                        <EmptyState
+                                            title="No notebooks yet"
+                                            description="Create your first notebook to begin solving equations and taking math notes."
+                                            actionLabel="Create Notebook"
+                                            onAction={() => setCreateCanvasModalOpen(true)}
+                                        />
+                                    )
+                                ) : displayedCanvases.length === 0 && currentView === 'library' && filteredFolders.length > 0 ? (
                                     <EmptyState
-                                        title={searchQuery ? 'No matching items found' : 'No notebooks yet'}
-                                        description={
-                                            searchQuery
-                                                ? 'Try clearing your search query to see all notebooks and folders.'
-                                                : 'Create your first notebook to begin solving equations and taking math notes.'
-                                        }
-                                        actionLabel={!searchQuery ? 'Create Notebook' : undefined}
-                                        onAction={!searchQuery ? () => setCreateCanvasModalOpen(true) : undefined}
+                                        title="No notebooks outside folders"
+                                        description="Your notebooks are inside folders, or you can create an unfiled notebook here."
+                                        actionLabel="Create Notebook"
+                                        onAction={() => setCreateCanvasModalOpen(true)}
                                     />
                                 ) : viewMode === 'grid' ? (
                                     <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">

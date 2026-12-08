@@ -129,14 +129,25 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         renderWithApp('/library');
 
         await waitFor(() => {
-            expect(screen.getAllByText('Derivatives').length).toBeGreaterThan(0);
             expect(screen.getByText('Root Note')).toBeTruthy();
+            expect(screen.queryByText('Derivatives')).toBeNull();
         });
 
         expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
         expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledWith();
 
-        // Click into Empty Folder ("Empty Folder")
+        // Click into Calculus ("Calculus") -> Derivatives appears immediately without refetch
+        fireEvent.click(screen.getByRole('button', { name: /Calculus/i }));
+        await waitFor(() => {
+            expect(screen.getByText('Derivatives')).toBeTruthy();
+            expect(screen.queryByText('Root Note')).toBeNull();
+        });
+
+        // Go back to Library and click into Empty Folder -> immediately shows empty state
+        fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+        await waitFor(() => {
+            expect(screen.getByText('Root Note')).toBeTruthy();
+        });
         const emptyFolderButton = screen.getByRole('button', { name: /Empty Folder/i });
         fireEvent.click(emptyFolderButton);
 
@@ -199,7 +210,7 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         writeLibraryCache(
             'user-1',
             [{ id: 'f1', user_id: 'user-1', name: 'Algebra' }],
-            [{ id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Cached Note', updated_at: new Date().toISOString() }]
+            [{ id: 'c1', user_id: 'user-1', folder_id: null, name: 'Cached Note', updated_at: new Date().toISOString() }]
         );
 
         renderWithApp('/library');
