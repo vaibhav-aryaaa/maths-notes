@@ -7,7 +7,13 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+import constants
+
 logger = logging.getLogger(__name__)
+
+
+class LimitExceededError(Exception):
+    """Raised when a user reaches their active folder or notebook limit."""
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "shares.db"))
@@ -494,6 +500,16 @@ def create_folder(user_id: str, name: str) -> dict:
     try:
         cursor = conn.cursor()
         cursor.execute(
+            f"""SELECT COUNT(*) FROM folders
+                WHERE user_id = {p} AND deleted_at IS NULL""",
+            (user_id,),
+        )
+        active_count = cursor.fetchone()[0]
+        if active_count >= constants.MAX_FOLDERS_PER_USER:
+            raise LimitExceededError(
+                f"You've reached the limit of {constants.MAX_FOLDERS_PER_USER} folders. Delete some to continue."
+            )
+        cursor.execute(
             f"""INSERT INTO folders (id, user_id, name, created_at, updated_at, deleted_at)
                 VALUES ({p}, {p}, {p}, {p}, {p}, NULL)""",
             (folder_id, user_id, name, now, now),
@@ -632,6 +648,16 @@ def create_canvas(
     conn, p = get_connection()
     try:
         cursor = conn.cursor()
+        cursor.execute(
+            f"""SELECT COUNT(*) FROM canvases
+                WHERE user_id = {p} AND deleted_at IS NULL""",
+            (user_id,),
+        )
+        active_count = cursor.fetchone()[0]
+        if active_count >= constants.MAX_NOTEBOOKS_PER_USER:
+            raise LimitExceededError(
+                f"You've reached the limit of {constants.MAX_NOTEBOOKS_PER_USER} notebooks. Delete some to continue."
+            )
         cursor.execute(
             f"""INSERT INTO canvases (id, user_id, folder_id, name, thumbnail, elements, created_at, updated_at, content_updated_at, deleted_at)
                 VALUES ({p}, {p}, {p}, {p}, {p}, {p}, {p}, {p}, {p}, NULL)""",

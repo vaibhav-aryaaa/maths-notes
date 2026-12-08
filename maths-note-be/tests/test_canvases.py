@@ -500,6 +500,47 @@ def test_canvas_thumbnail_endpoint_and_etag():
     assert client.get(f"/canvases/{cid}/thumbnail", headers=AUTH_HEADERS).status_code == 404
 
 
+def test_user_limits_and_trash_excluded(monkeypatch):
+    import uuid
+
+    import constants
+
+    global current_test_user
+    current_test_user = f"user-limits-{uuid.uuid4()}"
+
+    monkeypatch.setattr(constants, "MAX_FOLDERS_PER_USER", 2)
+    monkeypatch.setattr(constants, "MAX_NOTEBOOKS_PER_USER", 2)
+
+    # Folder limit: 2 allowed, 3rd returns 409
+    f1 = client.post("/folders", json={"name": "F1"}, headers=AUTH_HEADERS)
+    f2 = client.post("/folders", json={"name": "F2"}, headers=AUTH_HEADERS)
+    assert f1.status_code == 200
+    assert f2.status_code == 200
+    f3 = client.post("/folders", json={"name": "F3"}, headers=AUTH_HEADERS)
+    assert f3.status_code == 409
+    assert "limit of 2 folders" in f3.json()["detail"]
+
+    # Soft-deleted folders do not count toward the limit
+    assert client.delete(f"/folders/{f1.json()['id']}", headers=AUTH_HEADERS).status_code == 200
+    f4 = client.post("/folders", json={"name": "F4"}, headers=AUTH_HEADERS)
+    assert f4.status_code == 200
+
+    # Notebook limit: 2 allowed, 3rd returns 409
+    c1 = client.post("/canvases", json={"name": "C1", "elements": []}, headers=AUTH_HEADERS)
+    c2 = client.post("/canvases", json={"name": "C2", "elements": []}, headers=AUTH_HEADERS)
+    assert c1.status_code == 200
+    assert c2.status_code == 200
+    c3 = client.post("/canvases", json={"name": "C3", "elements": []}, headers=AUTH_HEADERS)
+    assert c3.status_code == 409
+    assert "limit of 2 notebooks" in c3.json()["detail"]
+
+    # Soft-deleted notebooks do not count toward the limit
+    assert client.delete(f"/canvases/{c1.json()['id']}", headers=AUTH_HEADERS).status_code == 200
+    c4 = client.post("/canvases", json={"name": "C4", "elements": []}, headers=AUTH_HEADERS)
+    assert c4.status_code == 200
+
+
+
 
 
 

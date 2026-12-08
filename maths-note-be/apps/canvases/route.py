@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 
 from auth import get_current_user, verify_app_key
 from db import (
+    LimitExceededError,
     create_canvas,
     create_folder,
     delete_canvas,
@@ -50,6 +51,8 @@ async def create_folder_endpoint(request: Request, payload: FolderCreate, user_i
     try:
         folder = create_folder(user_id=user_id, name=payload.name)
         return folder
+    except LimitExceededError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception:
         logger.exception("Failed to create folder")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create folder.")
@@ -156,6 +159,8 @@ async def create_canvas_endpoint(request: Request, payload: CanvasCreate, user_i
             elements=payload.elements,
         )
         return canvas
+    except LimitExceededError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except Exception:
@@ -250,6 +255,8 @@ async def update_canvas_endpoint(
         if not updated:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Canvas not found or not owned by user.")
         return updated
+    except LimitExceededError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except HTTPException:

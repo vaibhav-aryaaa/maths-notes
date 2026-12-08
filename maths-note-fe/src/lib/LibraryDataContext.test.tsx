@@ -1337,4 +1337,42 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             setItemSpy.mockRestore();
         }
     });
+
+    it('Task 75E: 409 limit error on create notebook shows inline modal error and toast', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([]);
+        vi.mocked(canvasesApi.createCanvas).mockRejectedValue({
+            response: {
+                status: 409,
+                data: {
+                    detail: "You've reached the limit of 200 notebooks. Delete some to continue.",
+                },
+            },
+        });
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Create Notebook' })).toBeTruthy();
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create Notebook' }));
+        await waitFor(() => {
+            expect(screen.getByPlaceholderText(/Notebook name/i)).toBeTruthy();
+        });
+
+        fireEvent.change(screen.getByPlaceholderText(/Notebook name/i), {
+            target: { value: 'Notebook 201' },
+        });
+        fireEvent.submit(screen.getByPlaceholderText(/Notebook name/i).closest('form')!);
+
+        await waitFor(() => {
+            const matches = screen.getAllByText(
+                "You've reached the limit of 200 notebooks. Delete some to continue."
+            );
+            // Shown both inline in the modal and in the toast notification
+            expect(matches.length).toBeGreaterThanOrEqual(2);
+            expect(screen.getByText('Notebook limit reached')).toBeTruthy();
+        });
+    });
 });

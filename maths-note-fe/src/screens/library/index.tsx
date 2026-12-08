@@ -104,8 +104,10 @@ export default function LibraryScreen() {
     // Modal / Action states
     const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
     const [newFolderName, setNewFolderName] = useState('');
+    const [createFolderError, setCreateFolderError] = useState<string | null>(null);
     const [createCanvasModalOpen, setCreateCanvasModalOpen] = useState(false);
     const [newCanvasName, setNewCanvasName] = useState('');
+    const [createCanvasError, setCreateCanvasError] = useState<string | null>(null);
     const [movingCanvas, setMovingCanvas] = useState<CanvasMetadata | null>(null);
 
     // Inline folder renaming
@@ -208,6 +210,7 @@ export default function LibraryScreen() {
     const handleCreateFolder = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newFolderName.trim()) return;
+        setCreateFolderError(null);
         try {
             const folder = await storeCreateFolder(newFolderName.trim());
             setNewFolderName('');
@@ -218,9 +221,14 @@ export default function LibraryScreen() {
                 color: 'amber',
             });
         } catch (err: any) {
+            const isLimit = err?.response?.status === 409;
+            const detail =
+                err?.response?.data?.detail ||
+                (isLimit ? "You've reached the limit of 20 folders. Delete some to continue." : err?.message || 'Error occurred');
+            setCreateFolderError(detail);
             notifications.show({
-                title: 'Failed to create folder',
-                message: err.message || 'Error occurred',
+                title: isLimit ? 'Folder limit reached' : 'Failed to create folder',
+                message: detail,
                 color: 'red',
             });
         }
@@ -229,6 +237,7 @@ export default function LibraryScreen() {
     const handleCreateCanvas = async (e: React.FormEvent) => {
         e.preventDefault();
         const name = newCanvasName.trim() || 'Untitled Notebook';
+        setCreateCanvasError(null);
         try {
             const newCanvas = await storeCreateCanvas({
                 name,
@@ -238,9 +247,14 @@ export default function LibraryScreen() {
             setNewCanvasName('');
             navigate(`/canvas/${newCanvas.id}`);
         } catch (err: any) {
+            const isLimit = err?.response?.status === 409;
+            const detail =
+                err?.response?.data?.detail ||
+                (isLimit ? "You've reached the limit of 200 notebooks. Delete some to continue." : err?.message || 'Error occurred');
+            setCreateCanvasError(detail);
             notifications.show({
-                title: 'Failed to create notebook',
-                message: err.message || 'Error occurred',
+                title: isLimit ? 'Notebook limit reached' : 'Failed to create notebook',
+                message: detail,
                 color: 'red',
             });
         }
@@ -997,7 +1011,10 @@ export default function LibraryScreen() {
             {/* Create Folder Modal */}
             <Modal
                 opened={createFolderModalOpen}
-                onClose={() => setCreateFolderModalOpen(false)}
+                onClose={() => {
+                    setCreateFolderModalOpen(false);
+                    setCreateFolderError(null);
+                }}
                 title="Create New Folder"
                 centered
                 size="sm"
@@ -1011,7 +1028,11 @@ export default function LibraryScreen() {
                     <TextInput
                         placeholder="Folder name (e.g. Calculus, Physics)"
                         value={newFolderName}
-                        onChange={(e) => setNewFolderName(e.target.value)}
+                        onChange={(e) => {
+                            setNewFolderName(e.target.value);
+                            if (createFolderError) setCreateFolderError(null);
+                        }}
+                        error={createFolderError}
                         autoFocus
                         required
                         classNames={{
@@ -1022,7 +1043,10 @@ export default function LibraryScreen() {
                         <LibButton
                             variant="ghost"
                             size="sm"
-                            onClick={() => setCreateFolderModalOpen(false)}
+                            onClick={() => {
+                                setCreateFolderModalOpen(false);
+                                setCreateFolderError(null);
+                            }}
                         >
                             Cancel
                         </LibButton>
@@ -1040,7 +1064,10 @@ export default function LibraryScreen() {
             {/* Create Canvas Modal */}
             <Modal
                 opened={createCanvasModalOpen}
-                onClose={() => setCreateCanvasModalOpen(false)}
+                onClose={() => {
+                    setCreateCanvasModalOpen(false);
+                    setCreateCanvasError(null);
+                }}
                 title="Create New Notebook"
                 centered
                 size="sm"
@@ -1054,7 +1081,11 @@ export default function LibraryScreen() {
                     <TextInput
                         placeholder="Notebook name (e.g. Homework #3, Integral Calculus)"
                         value={newCanvasName}
-                        onChange={(e) => setNewCanvasName(e.target.value)}
+                        onChange={(e) => {
+                            setNewCanvasName(e.target.value);
+                            if (createCanvasError) setCreateCanvasError(null);
+                        }}
+                        error={createCanvasError}
                         autoFocus
                         classNames={{
                             input: 'bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-800 rounded-xl h-10',

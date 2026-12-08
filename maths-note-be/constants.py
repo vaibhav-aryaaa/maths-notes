@@ -29,3 +29,6 @@ ALLOWED_ORIGINS = [origin.strip() for origin in allowed_origins_str.split(",") i
 APP_SECRET = os.getenv("APP_SECRET")
 if not APP_SECRET:
     raise ValueError("APP_SECRET environment variable is required but not set.")
+
+MAX_NOTEBOOKS_PER_USER = int(os.getenv("MAX_NOTEBOOKS_PER_USER", "200"))
+MAX_FOLDERS_PER_USER = int(os.getenv("MAX_FOLDERS_PER_USER", "20"))
