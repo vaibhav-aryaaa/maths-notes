@@ -1075,4 +1075,119 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
 
         expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
     });
+
+    it('Task 75A: moving a notebook does not change its Edited text or Recent position', async () => {
+        const recentTs = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(); // 2 days ago
+        const newerTs = new Date(Date.now() - 60 * 60 * 1000).toISOString(); // 1 hour ago
+        const now = new Date().toISOString();
+
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([
+            { id: 'f1', user_id: 'user-1', name: 'Calculus' },
+        ]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            {
+                id: 'c1',
+                user_id: 'user-1',
+                folder_id: null,
+                name: 'Older Note',
+                updated_at: recentTs,
+                content_updated_at: recentTs,
+            },
+            {
+                id: 'c2',
+                user_id: 'user-1',
+                folder_id: null,
+                name: 'Newer Note',
+                updated_at: newerTs,
+                content_updated_at: newerTs,
+            },
+        ]);
+        vi.mocked(canvasesApi.updateCanvas).mockResolvedValue({
+            id: 'c1',
+            user_id: 'user-1',
+            folder_id: 'f1',
+            name: 'Older Note',
+            updated_at: now,
+            content_updated_at: recentTs,
+        });
+
+        renderWithApp('/library/recent');
+
+        await waitFor(() => {
+            expect(screen.getByText('Older Note')).toBeTruthy();
+            expect(screen.getByText('Newer Note')).toBeTruthy();
+        });
+
+        const expectNewerBeforeOlder = () => {
+            const olderEl = screen.getByText('Older Note');
+            const newerEl = screen.getByText('Newer Note');
+            expect(newerEl.compareDocumentPosition(olderEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        };
+        expectNewerBeforeOlder();
+        const olderEditedLabel = screen.getByText(/2\s*(?:d|days?)\s*ago/i).textContent!;
+        expect(olderEditedLabel).toBeTruthy();
+
+        // Move Older Note into Calculus
+        const menuButtons = screen.getAllByRole('button', { name: 'Notebook options' });
+        fireEvent.click(menuButtons[1]); // Older Note is second
+        fireEvent.click(screen.getByText('Move to folder'));
+        await waitFor(() => {
+            expect(screen.getByText('No folder (Library)')).toBeTruthy();
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Calculus' }));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'In folder Calculus' })).toBeTruthy();
+        });
+
+        // Order and edited label remain unchanged
+        expectNewerBeforeOlder();
+        expect(screen.getByText(olderEditedLabel)).toBeTruthy();
+    });
+
+    it('Task 75A/74: changing route clears search and searching in Trash filters trash items', async () => {
+        const now = new Date().toISOString();
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Active Algebra', updated_at: now, content_updated_at: now },
+        ]);
+        vi.mocked(canvasesApi.fetchTrash).mockResolvedValue({
+            folders: [],
+            canvases: [
+                { id: 't1', user_id: 'user-1', folder_id: null, name: 'Trashed Geometry', deleted_at: now },
+                { id: 't2', user_id: 'user-1', folder_id: null, name: 'Trashed Calculus', deleted_at: now },
+            ],
+        });
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Active Algebra')).toBeTruthy();
+        });
+
+        const searchInput = screen.getByRole('textbox', { name: 'Search notebooks' }) as HTMLInputElement;
+        fireEvent.change(searchInput, { target: { value: 'Algebra' } });
+        expect(searchInput.value).toBe('Algebra');
+
+        // Navigate to Trash via dropdown menu -> search clears
+        fireEvent.click(screen.getByRole('button', { name: /Library Navigation Menu/i }));
+        await waitFor(() => {
+            expect(screen.getByRole('menuitem', { name: /Trash/i, hidden: true })).toBeTruthy();
+        });
+        fireEvent.click(screen.getByRole('menuitem', { name: /Trash/i, hidden: true }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Trashed Geometry')).toBeTruthy();
+            expect(screen.getByText('Trashed Calculus')).toBeTruthy();
+        });
+        expect((screen.getByRole('textbox', { name: 'Search notebooks' }) as HTMLInputElement).value).toBe('');
+
+        // Searching in Trash filters trash items only, never showing Active Algebra
+        fireEvent.change(screen.getByRole('textbox', { name: 'Search notebooks' }), { target: { value: 'Geometry' } });
+        await waitFor(() => {
+            expect(screen.getByText('Trashed Geometry')).toBeTruthy();
+            expect(screen.queryByText('Trashed Calculus')).toBeNull();
+            expect(screen.queryByText('Active Algebra')).toBeNull();
+        });
+    });
 });

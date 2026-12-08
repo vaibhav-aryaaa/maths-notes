@@ -198,9 +198,9 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
                         )}
                         <p
                             className="text-xs text-[var(--lib-text-secondary)] mt-0.5 truncate"
-                            title={formatFullDate(canvas.updated_at)}
+                            title={formatFullDate(canvas.content_updated_at || canvas.updated_at)}
                         >
-                            {formatRelativeTime(canvas.updated_at)}
+                            {formatRelativeTime(canvas.content_updated_at || canvas.updated_at)}
                         </p>
                     </>
                 )}

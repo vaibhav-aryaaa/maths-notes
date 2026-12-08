@@ -435,6 +435,7 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             elements?: unknown;
         }) => {
             const created = await apiCreateCanvas(payload);
+            const nowIso = new Date().toISOString();
             const metadata: CanvasMetadata = {
                 id: created.id,
                 user_id: created.user_id,
@@ -442,7 +443,8 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 name: created.name,
                 thumbnail: created.thumbnail ?? payload.thumbnail ?? null,
                 created_at: created.created_at,
-                updated_at: created.updated_at ?? new Date().toISOString(),
+                updated_at: created.updated_at ?? nowIso,
+                content_updated_at: created.content_updated_at ?? created.updated_at ?? nowIso,
             };
             const nextCanvases = [metadata, ...canvasesRef.current];
             setCanvases(nextCanvases);
@@ -454,8 +456,11 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const renameCanvas = useCallback(
         async (id: string, name: string) => {
-            await apiUpdateCanvas(id, { name });
-            const nextCanvases = canvasesRef.current.map(c => (c.id === id ? { ...c, name } : c));
+            const updated = await apiUpdateCanvas(id, { name });
+            const nextContentTs = updated?.content_updated_at ?? new Date().toISOString();
+            const nextCanvases = canvasesRef.current.map(c =>
+                c.id === id ? { ...c, name, content_updated_at: nextContentTs } : c
+            );
             setCanvases(nextCanvases);
             persistIfSignedIn(foldersRef.current, nextCanvases);
         },

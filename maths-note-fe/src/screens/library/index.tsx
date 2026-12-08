@@ -81,6 +81,13 @@ export default function LibraryScreen() {
     // View layout
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [searchQuery, setSearchQuery] = useState('');
+    const [prevPathname, setPrevPathname] = useState(location.pathname);
+    if (prevPathname !== location.pathname) {
+        setPrevPathname(location.pathname);
+        if (searchQuery) {
+            setSearchQuery('');
+        }
+    }
     const [favorites, setFavorites] = useState<string[]>(() => {
         try {
             const saved = localStorage.getItem('math_note_favorites');
@@ -160,7 +167,10 @@ export default function LibraryScreen() {
     );
     const recentCanvasesCount = useMemo(() => {
         const cutoff = mountTime - RECENT_DAYS * 24 * 60 * 60 * 1000;
-        return canvases.filter(c => c.updated_at && new Date(c.updated_at).getTime() >= cutoff).length;
+        return canvases.filter(c => {
+            const ts = c.content_updated_at || c.updated_at;
+            return Boolean(ts && new Date(ts).getTime() >= cutoff);
+        }).length;
     }, [canvases, mountTime]);
     const favoritesCanvasesCount = useMemo(
         () => canvases.filter(c => favorites.includes(c.id)).length,
@@ -187,7 +197,10 @@ export default function LibraryScreen() {
         }
         if (currentView === 'recent') {
             const cutoff = mountTime - RECENT_DAYS * 24 * 60 * 60 * 1000;
-            return canvases.filter(c => c.updated_at && new Date(c.updated_at).getTime() >= cutoff);
+            return canvases.filter(c => {
+                const ts = c.content_updated_at || c.updated_at;
+                return Boolean(ts && new Date(ts).getTime() >= cutoff);
+            });
         }
         if (currentView === 'favorites') {
             return canvases.filter(c => favorites.includes(c.id));
@@ -198,8 +211,10 @@ export default function LibraryScreen() {
 
     const displayedCanvases = useMemo(() => {
         return [...filteredCanvases].sort((a, b) => {
-            const tA = a.updated_at ? new Date(a.updated_at).getTime() : 0;
-            const tB = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+            const tsA = a.content_updated_at || a.updated_at;
+            const tsB = b.content_updated_at || b.updated_at;
+            const tA = tsA ? new Date(tsA).getTime() : 0;
+            const tB = tsB ? new Date(tsB).getTime() : 0;
             return tB - tA;
         });
     }, [filteredCanvases]);
@@ -533,7 +548,7 @@ export default function LibraryScreen() {
                 )}
 
                 {/* Content View */}
-                {currentView !== 'trash' || isSearching ? (
+                {currentView !== 'trash' ? (
                     dataStatus === 'loading' || dataStatus === 'idle' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse" data-testid="library-skeleton">
                             {[...Array(6)].map((_, i) => (
@@ -890,7 +905,7 @@ export default function LibraryScreen() {
                                                             ? () => navigate(`/library/folder/${canvas.folder_id}`)
                                                             : undefined
                                                     }
-                                                    updatedAt={canvas.updated_at}
+                                                    updatedAt={canvas.content_updated_at || canvas.updated_at}
                                                     thumbnail={canvas.thumbnail}
                                                     isFavorite={favorites.includes(canvas.id)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
@@ -932,37 +947,60 @@ export default function LibraryScreen() {
                                 <span>Items in trash can be restored at any time or permanently deleted.</span>
                             </div>
 
-                            {trashData.folders.length === 0 && trashData.canvases.length === 0 ? (
-                                <EmptyState
-                                    title="Trash is empty"
-                                    description="No deleted folders or notebooks found."
-                                />
-                            ) : (
-                                <div className="flex flex-col gap-2.5">
-                                    {trashData.folders.map(folder => (
-                                        <TrashItemRow
-                                            key={folder.id}
-                                            type="folder"
-                                            name={folder.name}
-                                            deletedAt={folder.deleted_at}
-                                            onRestore={() => handleRestoreFolder(folder.id)}
-                                            onPermanentDelete={() => void handlePermanentDeleteFolder(folder.id)}
-                                        />
-                                    ))}
+                            {(() => {
+                                const q = searchQuery.trim().toLowerCase();
+                                const visibleTrashFolders = isSearching
+                                    ? trashData.folders.filter(f => f.name.toLowerCase().includes(q))
+                                    : trashData.folders;
+                                const visibleTrashCanvases = isSearching
+                                    ? trashData.canvases.filter(c => c.name.toLowerCase().includes(q))
+                                    : trashData.canvases;
 
-                                    {trashData.canvases.map(canvas => (
-                                        <TrashItemRow
-                                            key={canvas.id}
-                                            type="notebook"
-                                            name={canvas.name}
-                                            deletedAt={canvas.deleted_at}
-                                            thumbnail={canvas.thumbnail}
-                                            onRestore={() => handleRestoreCanvas(canvas.id)}
-                                            onPermanentDelete={() => void handlePermanentDeleteCanvas(canvas.id)}
+                                if (trashData.folders.length === 0 && trashData.canvases.length === 0) {
+                                    return (
+                                        <EmptyState
+                                            title="Trash is empty"
+                                            description="No deleted folders or notebooks found."
                                         />
-                                    ))}
-                                </div>
-                            )}
+                                    );
+                                }
+                                if (visibleTrashFolders.length === 0 && visibleTrashCanvases.length === 0) {
+                                    return (
+                                        <EmptyState
+                                            title="No matching items found"
+                                            description="Try clearing your search query to see all trashed items."
+                                            actionLabel="Clear search"
+                                            onAction={() => setSearchQuery('')}
+                                        />
+                                    );
+                                }
+                                return (
+                                    <div className="flex flex-col gap-2.5">
+                                        {visibleTrashFolders.map(folder => (
+                                            <TrashItemRow
+                                                key={folder.id}
+                                                type="folder"
+                                                name={folder.name}
+                                                deletedAt={folder.deleted_at}
+                                                onRestore={() => handleRestoreFolder(folder.id)}
+                                                onPermanentDelete={() => void handlePermanentDeleteFolder(folder.id)}
+                                            />
+                                        ))}
+
+                                        {visibleTrashCanvases.map(canvas => (
+                                            <TrashItemRow
+                                                key={canvas.id}
+                                                type="notebook"
+                                                name={canvas.name}
+                                                deletedAt={canvas.deleted_at}
+                                                thumbnail={canvas.thumbnail}
+                                                onRestore={() => handleRestoreCanvas(canvas.id)}
+                                                onPermanentDelete={() => void handlePermanentDeleteCanvas(canvas.id)}
+                                            />
+                                        ))}
+                                    </div>
+                                );
+                            })()}
                         </div>
                     )
                 )}

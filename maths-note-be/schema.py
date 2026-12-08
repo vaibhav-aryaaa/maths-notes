@@ -165,6 +165,7 @@ class CanvasMetadataResponse(BaseModel):
     thumbnail: str | None = None
     created_at: str
     updated_at: str
+    content_updated_at: str | None = None
 
 
 class CanvasDetailResponse(BaseModel):
@@ -176,4 +177,5 @@ class CanvasDetailResponse(BaseModel):
     elements: Any = None
     created_at: str
     updated_at: str
+    content_updated_at: str | None = None
     deleted_at: str | None = None

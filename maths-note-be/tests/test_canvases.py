@@ -291,3 +291,108 @@ def test_canvas_patch_elements_sync():
     assert detail_res.json()["elements"] == updated_elements
 
 
+def test_init_db_idempotent_and_backfills_content_updated_at():
+    import sqlite3
+
+    from db import DB_PATH
+
+    # Running init_db() multiple times must succeed cleanly
+    init_db()
+    init_db()
+
+    # Simulate an older row with NULL content_updated_at and verify backfill
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "INSERT OR REPLACE INTO canvases (id, user_id, folder_id, name, elements, updated_at, created_at, content_updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
+        ("backfill-test-1", "user-backfill", None, "Old Note", "[]", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:00+00:00"),
+    )
+    conn.commit()
+    conn.close()
+
+    init_db()
+
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        "SELECT content_updated_at, updated_at FROM canvases WHERE id = ?",
+        ("backfill-test-1",),
+    ).fetchone()
+    conn.close()
+    assert row is not None
+    assert row[0] == row[1] == "2026-01-01T00:00:00+00:00"
+
+
+def test_content_updated_at_semantics():
+    import time
+
+    global current_test_user
+    current_test_user = "user-content-ts"
+
+    f_res = client.post("/folders", json={"name": "TS Folder"}, headers=AUTH_HEADERS)
+    assert f_res.status_code == 200
+    folder_id = f_res.json()["id"]
+
+    c_res = client.post(
+        "/canvases",
+        json={"name": "TS Note", "folder_id": folder_id, "elements": []},
+        headers=AUTH_HEADERS,
+    )
+    assert c_res.status_code == 200
+    canvas = c_res.json()
+    canvas_id = canvas["id"]
+    initial_content_ts = canvas["content_updated_at"]
+    assert initial_content_ts is not None
+
+    time.sleep(0.02)
+
+    # Move to root: updated_at bumps, content_updated_at stays unchanged
+    move_res = client.patch(f"/canvases/{canvas_id}", json={"folder_id": None}, headers=AUTH_HEADERS)
+    assert move_res.status_code == 200
+    moved = move_res.json()
+    assert moved["content_updated_at"] == initial_content_ts
+    assert moved["updated_at"] > initial_content_ts
+
+    # Move back into folder, then delete folder (moves canvas to root)
+    assert client.patch(f"/canvases/{canvas_id}", json={"folder_id": folder_id}, headers=AUTH_HEADERS).status_code == 200
+    time.sleep(0.02)
+    assert client.delete(f"/folders/{folder_id}", headers=AUTH_HEADERS).status_code == 200
+    after_folder_del = client.get(f"/canvases/{canvas_id}", headers=AUTH_HEADERS).json()
+    assert after_folder_del["content_updated_at"] == initial_content_ts
+
+    # Soft delete and restore: content_updated_at stays unchanged
+    assert client.delete(f"/canvases/{canvas_id}", headers=AUTH_HEADERS).status_code == 200
+    time.sleep(0.02)
+    assert client.post(f"/canvases/{canvas_id}/restore", headers=AUTH_HEADERS).status_code == 200
+    after_restore = client.get(f"/canvases/{canvas_id}", headers=AUTH_HEADERS).json()
+    assert after_restore["content_updated_at"] == initial_content_ts
+
+    # Rename updates content_updated_at
+    time.sleep(0.02)
+    rename_res = client.patch(f"/canvases/{canvas_id}", json={"name": "Renamed Note"}, headers=AUTH_HEADERS)
+    assert rename_res.status_code == 200
+    ts_after_rename = rename_res.json()["content_updated_at"]
+    assert ts_after_rename > initial_content_ts
+
+    # Elements update bumps content_updated_at
+    time.sleep(0.02)
+    elem_res = client.patch(
+        f"/canvases/{canvas_id}",
+        json={"elements": [{"id": "s1", "kind": "stroke"}]},
+        headers=AUTH_HEADERS,
+    )
+    assert elem_res.status_code == 200
+    ts_after_elem = elem_res.json()["content_updated_at"]
+    assert ts_after_elem > ts_after_rename
+
+    # Thumbnail update bumps content_updated_at
+    time.sleep(0.02)
+    thumb_res = client.patch(
+        f"/canvases/{canvas_id}",
+        json={"thumbnail": "data:image/png;base64,abc"},
+        headers=AUTH_HEADERS,
+    )
+    assert thumb_res.status_code == 200
+    assert thumb_res.json()["content_updated_at"] > ts_after_elem
+
+
+
