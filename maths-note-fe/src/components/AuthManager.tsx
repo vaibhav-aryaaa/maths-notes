@@ -118,7 +118,7 @@ export function AuthManager({
                     notifications.show({
                         title: 'Verification Email Sent',
                         message: `Check your inbox at ${email} to verify your account and activate sync.`,
-                        color: 'blue',
+                        color: 'amber',
                         autoClose: 10000,
                     });
                     setOpened(false);
@@ -197,7 +197,7 @@ export function AuthManager({
             notifications.show({
                 title: 'Signed Out',
                 message: 'You have been signed out. Switched back to guest mode.',
-                color: 'blue',
+                color: 'amber',
             });
             setOpened(false);
         } catch (err: any) {
@@ -335,7 +335,7 @@ export function AuthManager({
                             <button
                                 type="button"
                                 onClick={() => setOpened(false)}
-                                className="absolute top-0 right-0 p-1 rounded-full text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800/40 transition-colors cursor-pointer z-50"
+                                className="absolute top-0 right-0 p-1 rounded-full text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-100 dark:hover:bg-stone-800/40 transition-colors cursor-pointer z-50 outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
                                 aria-label="Close"
                             >
                                 <X size={16} />
@@ -386,7 +386,7 @@ export function AuthManager({
                             {/* Absolute close button */}
                             <button
                                 onClick={() => setOpened(false)}
-                                className="absolute top-0 right-0 p-1 rounded-full text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800/40 transition-colors cursor-pointer z-50"
+                                className="absolute top-0 right-0 p-1 rounded-full text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-100 dark:hover:bg-stone-800/40 transition-colors cursor-pointer z-50 outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
                                 aria-label="Close"
                             >
                                 <X size={16} />
@@ -401,7 +401,7 @@ export function AuthManager({
                                 <Text className="text-xl font-bold font-sans text-stone-900 dark:text-white tracking-tight text-center">
                                     {isSignUp ? 'Sign up to continue' : 'Sign in to continue'}
                                 </Text>
-                                <Text size="xs" className="text-center mt-1.5 mb-4 font-medium text-stone-500 dark:text-stone-400 leading-relaxed px-2">
+                                <Text size="xs" className="text-center mt-1.5 mb-4 font-medium text-[var(--lib-text-secondary)] leading-relaxed px-2">
                                     {isSignUp 
                                         ? 'Please sign up to start your whiteboard synchronization.' 
                                         : 'Please sign in to start your whiteboard synchronization.'
@@ -424,7 +424,7 @@ export function AuthManager({
                                             value={regDisplayName}
                                             onChange={(e) => setRegDisplayName(e.target.value)}
                                             required
-                                            leftSection={<UserIcon size={16} className="text-stone-450 dark:text-stone-500" />}
+                                            leftSection={<UserIcon size={16} className="text-[var(--lib-text-secondary)]" />}
                                             classNames={{
                                                 input: "bg-stone-50 dark:bg-stone-900/50 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-stone-400 dark:focus:border-stone-600 h-10 px-3",
                                             }}
@@ -436,7 +436,7 @@ export function AuthManager({
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
-                                        leftSection={<Mail size={16} className="text-stone-450 dark:text-stone-500" />}
+                                        leftSection={<Mail size={16} className="text-[var(--lib-text-secondary)]" />}
                                         classNames={{
                                             input: "bg-stone-50 dark:bg-stone-900/50 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-stone-400 dark:focus:border-stone-600 h-10 px-3",
                                         }}
@@ -447,7 +447,7 @@ export function AuthManager({
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         required
-                                        leftSection={<Lock size={16} className="text-stone-450 dark:text-stone-500" />}
+                                        leftSection={<Lock size={16} className="text-[var(--lib-text-secondary)]" />}
                                         classNames={{
                                             input: "bg-stone-50 dark:bg-stone-900/50 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-stone-400 dark:focus:border-stone-600 h-10 px-3",
                                         }}
@@ -483,7 +483,7 @@ export function AuthManager({
                             {/* Or continue with Divider */}
                             <div className="flex items-center my-2 select-none w-full">
                                 <div className="flex-grow border-t border-stone-200/80 dark:border-stone-800/40"></div>
-                                <span className="px-3 text-[10px] uppercase tracking-wider font-extrabold text-stone-450 dark:text-stone-500">Or continue with</span>
+                                <span className="px-3 text-[10px] uppercase tracking-wider font-extrabold text-[var(--lib-text-secondary)]">Or continue with</span>
                                 <div className="flex-grow border-t border-stone-200/80 dark:border-stone-800/40"></div>
                             </div>
 
@@ -502,7 +502,7 @@ export function AuthManager({
                             {/* Switch mode footer link */}
                             <Text 
                                 size="xs" 
-                                className="text-center mt-4 font-semibold w-full text-stone-500 dark:text-stone-400 select-none"
+                                className="text-center mt-4 font-semibold w-full text-[var(--lib-text-secondary)] select-none"
                             >
                                 {isSignUp ? (
                                     <>
@@ -604,7 +604,7 @@ export function AuthManager({
                                     )}
                                 </div>
                             )}
-                            <Text size="10px" className="font-mono text-stone-500 dark:text-gray-400 truncate">
+                            <Text size="10px" className="font-mono text-[var(--lib-text-secondary)] truncate">
                                 {user.email}
                             </Text>
                         </div>
@@ -616,7 +616,7 @@ export function AuthManager({
                                 setIsForgotPassword(false);
                                 setOpened(true);
                             }}
-                            leftSection={<Cloud size={14} className="text-stone-500 dark:text-gray-400" />}
+                            leftSection={<Cloud size={14} className="text-[var(--lib-text-secondary)]" />}
                             className="hover:bg-stone-100 dark:hover:bg-white/5 text-xs text-stone-700 dark:text-white rounded-lg transition-colors p-2 font-sans"
                         >
                             Account Settings
@@ -624,7 +624,7 @@ export function AuthManager({
 
                         <Menu.Item
                             onClick={handleSignOut}
-                            leftSection={<LogOut size={14} className="text-stone-500 dark:text-gray-400" />}
+                            leftSection={<LogOut size={14} className="text-[var(--lib-text-secondary)]" />}
                             className="hover:bg-stone-100 dark:hover:bg-white/5 text-xs text-stone-700 dark:text-white rounded-lg transition-colors p-2 font-sans"
                         >
                             Sign Out
