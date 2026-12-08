@@ -19,6 +19,7 @@ import {
     type TrashData,
 } from '@/lib/canvasesApi';
 import { useAuth } from '@/lib/AuthProvider';
+import { notifications } from '@mantine/notifications';
 
 export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -134,6 +135,7 @@ export interface LibraryDataContextValue {
     }) => Promise<CanvasDetail>;
     renameCanvas: (id: string, name: string) => Promise<void>;
     moveCanvas: (id: string, folderId: string | null) => Promise<void>;
+    toggleFavorite: (id: string) => Promise<void>;
     trashCanvas: (id: string) => Promise<void>;
     trashData: TrashData;
     trashStatus: LibraryStatus;
@@ -237,7 +239,39 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
                 if (activeUserIdRef.current !== targetUserId) return;
 
-                const [fetchedFolders, fetchedCanvases] = result;
+                const [fetchedFolders] = result;
+                let [, fetchedCanvases] = result;
+
+                // One-time migration from localStorage 'math_note_favorites' -> server is_favorite
+                try {
+                    const rawFavs = localStorage.getItem('math_note_favorites');
+                    if (rawFavs !== null) {
+                        const parsed = JSON.parse(rawFavs);
+                        if (Array.isArray(parsed)) {
+                            const existingIds = new Set(fetchedCanvases.map(c => c.id));
+                            const toMigrate = parsed.filter(
+                                (id): id is string =>
+                                    typeof id === 'string' &&
+                                    existingIds.has(id) &&
+                                    !fetchedCanvases.find(c => c.id === id)?.is_favorite
+                            );
+                            if (toMigrate.length > 0) {
+                                await Promise.all(
+                                    toMigrate.map(id => apiUpdateCanvas(id, { is_favorite: true }))
+                                );
+                                if (activeUserIdRef.current !== targetUserId) return;
+                                const migratedSet = new Set(toMigrate);
+                                fetchedCanvases = fetchedCanvases.map(c =>
+                                    migratedSet.has(c.id) ? { ...c, is_favorite: true } : c
+                                );
+                            }
+                            localStorage.removeItem('math_note_favorites');
+                        }
+                    }
+                } catch {
+                    // Keep math_note_favorites for retry on next load if migration failed
+                }
+
                 setFolders(fetchedFolders);
                 setCanvases(fetchedCanvases);
                 setStatus('ready');
@@ -479,6 +513,36 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         [persistIfSignedIn]
     );
 
+    const toggleFavorite = useCallback(
+        async (id: string) => {
+            const target = canvasesRef.current.find(c => c.id === id);
+            if (!target) return;
+            const prevFav = Boolean(target.is_favorite);
+            const nextFav = !prevFav;
+            const optimisticCanvases = canvasesRef.current.map(c =>
+                c.id === id ? { ...c, is_favorite: nextFav } : c
+            );
+            setCanvases(optimisticCanvases);
+            persistIfSignedIn(foldersRef.current, optimisticCanvases);
+
+            try {
+                await apiUpdateCanvas(id, { is_favorite: nextFav });
+            } catch (err) {
+                const rolledBack = canvasesRef.current.map(c =>
+                    c.id === id ? { ...c, is_favorite: prevFav } : c
+                );
+                setCanvases(rolledBack);
+                persistIfSignedIn(foldersRef.current, rolledBack);
+                notifications.show({
+                    color: 'red',
+                    title: 'Failed to update favourite',
+                    message: err instanceof Error ? err.message : 'Please try again.',
+                });
+            }
+        },
+        [persistIfSignedIn]
+    );
+
     const trashCanvas = useCallback(
         async (id: string) => {
             await apiDeleteCanvas(id);
@@ -587,6 +651,7 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 createCanvas,
                 renameCanvas,
                 moveCanvas,
+                toggleFavorite,
                 trashCanvas,
                 trashData,
                 trashStatus,

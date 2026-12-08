@@ -907,10 +907,9 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         const folders = [{ id: 'f1', user_id: 'user-1', name: 'Calculus' }];
         const now = new Date().toISOString();
         const canvases = [
-            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Folder Note', updated_at: now },
-            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Unfiled Note', updated_at: now },
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Folder Note', updated_at: now, is_favorite: true },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Unfiled Note', updated_at: now, is_favorite: false },
         ];
-        localStorage.setItem('math_note_favorites', JSON.stringify(['c1']));
         vi.mocked(canvasesApi.fetchFolders).mockResolvedValue(folders);
         vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue(canvases);
         vi.mocked(canvasesApi.fetchTrash).mockResolvedValue({ folders: [], canvases: [] });
@@ -963,10 +962,9 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         const old = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
         const folders = [{ id: 'f1', user_id: 'user-1', name: 'Calculus' }];
         const canvases = [
-            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Recent In Folder', updated_at: now },
-            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Old Unfiled', updated_at: old },
+            { id: 'c1', user_id: 'user-1', folder_id: 'f1', name: 'Recent In Folder', updated_at: now, is_favorite: true },
+            { id: 'c2', user_id: 'user-1', folder_id: null, name: 'Old Unfiled', updated_at: old, is_favorite: true },
         ];
-        localStorage.setItem('math_note_favorites', JSON.stringify(['c1', 'c2']));
         vi.mocked(canvasesApi.fetchFolders).mockResolvedValue(folders);
         vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue(canvases);
 
@@ -1189,5 +1187,69 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             expect(screen.queryByText('Trashed Calculus')).toBeNull();
             expect(screen.queryByText('Active Algebra')).toBeNull();
         });
+    });
+
+    it('Task 75B: optimistic favourite toggle updates immediately and rolls back with toast on failure', async () => {
+        const now = new Date().toISOString();
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Star Note', updated_at: now, is_favorite: false },
+        ]);
+
+        let rejectPatch!: (err: Error) => void;
+        vi.mocked(canvasesApi.updateCanvas).mockImplementation(
+            () => new Promise((_, reject) => {
+                rejectPatch = reject;
+            })
+        );
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('Star Note')).toBeTruthy();
+        });
+
+        const favBtn = screen.getByRole('button', { name: 'Add to favorites' });
+        fireEvent.click(favBtn);
+
+        // Optimistic update: button label switches to Remove from favorites immediately
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Remove from favorites' })).toBeTruthy();
+        });
+
+        // Reject PATCH -> rolls back and shows error toast
+        rejectPatch(new Error('Network error'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Add to favorites' })).toBeTruthy();
+            expect(screen.getByText('Failed to update favourite')).toBeTruthy();
+        });
+    });
+
+    it('Task 75B: migrates math_note_favorites once on first load for existing canvases only', async () => {
+        const now = new Date().toISOString();
+        localStorage.setItem('math_note_favorites', JSON.stringify(['c1', 'nonexistent-id']));
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+            { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Migrated Note', updated_at: now, is_favorite: false },
+        ]);
+        vi.mocked(canvasesApi.updateCanvas).mockResolvedValue({
+            id: 'c1',
+            user_id: 'user-1',
+            folder_id: null,
+            name: 'Migrated Note',
+            is_favorite: true,
+        });
+
+        renderWithApp('/library/favorites');
+
+        await waitFor(() => {
+            expect(screen.getByText('Migrated Note')).toBeTruthy();
+        });
+
+        // Only 'c1' (existing canvas) is patched, not 'nonexistent-id'
+        expect(canvasesApi.updateCanvas).toHaveBeenCalledTimes(1);
+        expect(canvasesApi.updateCanvas).toHaveBeenCalledWith('c1', { is_favorite: true });
+        expect(localStorage.getItem('math_note_favorites')).toBeNull();
     });
 });

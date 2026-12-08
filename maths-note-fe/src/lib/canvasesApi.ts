@@ -16,6 +16,7 @@ export interface CanvasMetadata {
     folder_id?: string | null;
     name: string;
     thumbnail?: string | null;
+    is_favorite?: boolean;
     created_at?: string;
     updated_at?: string;
     content_updated_at?: string | null;
@@ -130,7 +131,7 @@ export async function createCanvas(
 
 export async function updateCanvas(
     canvasId: string,
-    payload: { name?: string; folder_id?: string | null; thumbnail?: string | null; elements?: any },
+    payload: { name?: string; folder_id?: string | null; thumbnail?: string | null; elements?: any; is_favorite?: boolean },
     token?: string | null
 ): Promise<CanvasDetail> {
     const headers = await getAuthHeaders(token);

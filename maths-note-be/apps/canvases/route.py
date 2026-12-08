@@ -204,6 +204,7 @@ async def update_canvas_endpoint(
             folder_id=payload.folder_id,
             thumbnail=payload.thumbnail,
             elements=payload.elements,
+            is_favorite=payload.is_favorite,
             update_folder=update_folder_flag,
         )
         if not updated:

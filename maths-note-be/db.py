@@ -73,6 +73,7 @@ def init_db():
                     name TEXT NOT NULL,
                     thumbnail TEXT,
                     elements TEXT,
+                    is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
                     created_at TIMESTAMPTZ NOT NULL,
                     updated_at TIMESTAMPTZ NOT NULL,
                     content_updated_at TIMESTAMPTZ,
@@ -82,7 +83,7 @@ def init_db():
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_canvases_user_id ON canvases (user_id)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_canvases_folder_id ON canvases (folder_id)")
 
-            # Migration: Add content_updated_at to canvases if missing in Postgres
+            # Migration: Add content_updated_at and is_favorite to canvases if missing in Postgres
             cursor.execute("""
                 DO $$
                 BEGIN
@@ -91,6 +92,12 @@ def init_db():
                         WHERE table_name='canvases' AND column_name='content_updated_at'
                     ) THEN
                         ALTER TABLE canvases ADD COLUMN content_updated_at TIMESTAMPTZ;
+                    END IF;
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name='canvases' AND column_name='is_favorite'
+                    ) THEN
+                        ALTER TABLE canvases ADD COLUMN is_favorite BOOLEAN NOT NULL DEFAULT FALSE;
                     END IF;
                 END $$;
             """)
@@ -229,6 +236,7 @@ def init_db():
                     name TEXT NOT NULL,
                     thumbnail TEXT,
                     elements TEXT,
+                    is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL,
                     content_updated_at TEXT,
@@ -238,11 +246,13 @@ def init_db():
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_canvases_user_id ON canvases (user_id)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_canvases_folder_id ON canvases (folder_id)")
 
-            # Migration: Add content_updated_at column to canvases if missing in SQLite
+            # Migration: Add content_updated_at and is_favorite columns to canvases if missing in SQLite
             cursor.execute("PRAGMA table_info(canvases)")
             canvas_cols = [r[1] for r in cursor.fetchall()]
             if "content_updated_at" not in canvas_cols:
                 cursor.execute("ALTER TABLE canvases ADD COLUMN content_updated_at TEXT")
+            if "is_favorite" not in canvas_cols:
+                cursor.execute("ALTER TABLE canvases ADD COLUMN is_favorite BOOLEAN NOT NULL DEFAULT FALSE")
             cursor.execute("UPDATE canvases SET content_updated_at = updated_at WHERE content_updated_at IS NULL")
 
             # 4. User history table (SQLite)
@@ -635,6 +645,7 @@ def create_canvas(
             "name": name,
             "thumbnail": thumbnail,
             "elements": elements,
+            "is_favorite": False,
             "created_at": now,
             "updated_at": now,
             "content_updated_at": now,
@@ -650,7 +661,7 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
         cursor = conn.cursor()
         if folder_id is not None:
             cursor.execute(
-                f"""SELECT id, user_id, folder_id, name, thumbnail, created_at, updated_at, content_updated_at
+                f"""SELECT id, user_id, folder_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at
                     FROM canvases
                     WHERE user_id = {p} AND folder_id = {p} AND deleted_at IS NULL
                     ORDER BY COALESCE(content_updated_at, updated_at) DESC""",
@@ -658,7 +669,7 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
             )
         else:
             cursor.execute(
-                f"""SELECT id, user_id, folder_id, name, thumbnail, created_at, updated_at, content_updated_at
+                f"""SELECT id, user_id, folder_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at
                     FROM canvases
                     WHERE user_id = {p} AND deleted_at IS NULL
                     ORDER BY COALESCE(content_updated_at, updated_at) DESC""",
@@ -667,7 +678,7 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
         rows = cursor.fetchall()
         canvases = []
         for row in rows:
-            c_id, u_id, f_id, name, thumbnail, created_at, updated_at, content_updated_at = row
+            c_id, u_id, f_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at = row
             canvases.append(
                 {
                     "id": c_id,
@@ -675,6 +686,7 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
                     "folder_id": f_id,
                     "name": name,
                     "thumbnail": thumbnail,
+                    "is_favorite": bool(is_favorite),
                     "created_at": _format_datetime(created_at),
                     "updated_at": _format_datetime(updated_at),
                     "content_updated_at": _format_datetime(content_updated_at or updated_at),
@@ -690,7 +702,7 @@ def get_canvas_detail(user_id: str, canvas_id: str) -> dict | None:
     try:
         cursor = conn.cursor()
         cursor.execute(
-            f"""SELECT id, user_id, folder_id, name, thumbnail, elements, created_at, updated_at, content_updated_at, deleted_at
+            f"""SELECT id, user_id, folder_id, name, thumbnail, elements, is_favorite, created_at, updated_at, content_updated_at, deleted_at
                 FROM canvases
                 WHERE user_id = {p} AND id = {p} AND deleted_at IS NULL""",
             (user_id, canvas_id),
@@ -698,7 +710,7 @@ def get_canvas_detail(user_id: str, canvas_id: str) -> dict | None:
         row = cursor.fetchone()
         if not row:
             return None
-        c_id, u_id, f_id, name, thumbnail, elements_str, created_at, updated_at, content_updated_at, deleted_at = row
+        c_id, u_id, f_id, name, thumbnail, elements_str, is_favorite, created_at, updated_at, content_updated_at, deleted_at = row
         elements = None
         if elements_str:
             try:
@@ -712,6 +724,7 @@ def get_canvas_detail(user_id: str, canvas_id: str) -> dict | None:
             "name": name,
             "thumbnail": thumbnail,
             "elements": elements,
+            "is_favorite": bool(is_favorite),
             "created_at": _format_datetime(created_at),
             "updated_at": _format_datetime(updated_at),
             "content_updated_at": _format_datetime(content_updated_at or updated_at),
@@ -728,6 +741,7 @@ def update_canvas(
     folder_id: str | None = None,
     thumbnail: str | None = None,
     elements: Any = None,
+    is_favorite: bool | None = None,
     update_folder: bool = False,
 ) -> dict | None:
     existing = get_canvas_detail(user_id, canvas_id)
@@ -757,6 +771,9 @@ def update_canvas(
         elements_json = json.dumps(elements) if not isinstance(elements, str) else elements
         fields.append(f"elements = {p}")
         params.append(elements_json)
+    if is_favorite is not None:
+        fields.append(f"is_favorite = {p}")
+        params.append(is_favorite)
 
     # Bump content_updated_at only when title, thumbnail, or strokes (elements) change
     if name is not None or thumbnail is not None or elements is not None:

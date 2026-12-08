@@ -148,6 +148,7 @@ class CanvasUpdate(BaseModel):
     folder_id: str | None = None
     thumbnail: str | None = None
     elements: Any = None
+    is_favorite: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -163,6 +164,7 @@ class CanvasMetadataResponse(BaseModel):
     folder_id: str | None = None
     name: str
     thumbnail: str | None = None
+    is_favorite: bool = False
     created_at: str
     updated_at: str
     content_updated_at: str | None = None
@@ -175,6 +177,7 @@ class CanvasDetailResponse(BaseModel):
     name: str
     thumbnail: str | None = None
     elements: Any = None
+    is_favorite: bool = False
     created_at: str
     updated_at: str
     content_updated_at: str | None = None

@@ -56,6 +56,7 @@ export default function LibraryScreen() {
         createCanvas: storeCreateCanvas,
         renameCanvas: storeRenameCanvas,
         moveCanvas: storeMoveCanvas,
+        toggleFavorite: storeToggleFavorite,
         trashCanvas: storeTrashCanvas,
         trashData,
         trashStatus,
@@ -88,28 +89,12 @@ export default function LibraryScreen() {
             setSearchQuery('');
         }
     }
-    const [favorites, setFavorites] = useState<string[]>(() => {
-        try {
-            const saved = localStorage.getItem('math_note_favorites');
-            return saved ? JSON.parse(saved) : [];
-        } catch {
-            return [];
-        }
-    });
     const [mountTime] = useState(() => Date.now());
     const RECENT_DAYS = 30;
 
     const toggleFavorite = (canvasId: string, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
-        setFavorites(prev => {
-            const next = prev.includes(canvasId) ? prev.filter(id => id !== canvasId) : [...prev, canvasId];
-            try {
-                localStorage.setItem('math_note_favorites', JSON.stringify(next));
-            } catch {
-                // Ignore storage errors
-            }
-            return next;
-        });
+        void storeToggleFavorite(canvasId);
     };
 
     const isTouchDevice = useMemo(() => {
@@ -173,8 +158,8 @@ export default function LibraryScreen() {
         }).length;
     }, [canvases, mountTime]);
     const favoritesCanvasesCount = useMemo(
-        () => canvases.filter(c => favorites.includes(c.id)).length,
-        [canvases, favorites]
+        () => canvases.filter(c => Boolean(c.is_favorite)).length,
+        [canvases]
     );
 
     // Filter items by view or global search
@@ -203,11 +188,11 @@ export default function LibraryScreen() {
             });
         }
         if (currentView === 'favorites') {
-            return canvases.filter(c => favorites.includes(c.id));
+            return canvases.filter(c => Boolean(c.is_favorite));
         }
         // 'library' root view: only unfiled notebooks (folder_id == null)
         return canvases.filter(c => !c.folder_id);
-    }, [canvases, currentView, currentFolderId, isSearching, searchQuery, favorites, mountTime]);
+    }, [canvases, currentView, currentFolderId, isSearching, searchQuery, mountTime]);
 
     const displayedCanvases = useMemo(() => {
         return [...filteredCanvases].sort((a, b) => {
@@ -876,7 +861,7 @@ export default function LibraryScreen() {
                                                             ? () => navigate(`/library/folder/${canvas.folder_id}`)
                                                             : undefined
                                                     }
-                                                    isFavorite={favorites.includes(canvas.id)}
+                                                    isFavorite={Boolean(canvas.is_favorite)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
                                                     onClick={() => navigate(`/canvas/${canvas.id}`)}
                                                     onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
@@ -907,7 +892,7 @@ export default function LibraryScreen() {
                                                     }
                                                     updatedAt={canvas.content_updated_at || canvas.updated_at}
                                                     thumbnail={canvas.thumbnail}
-                                                    isFavorite={favorites.includes(canvas.id)}
+                                                    isFavorite={Boolean(canvas.is_favorite)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
                                                     onClick={() => navigate(`/canvas/${canvas.id}`)}
                                                     onRename={(newName) => handleRenameCanvas(canvas.id, newName)}

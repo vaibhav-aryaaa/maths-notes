@@ -395,4 +395,51 @@ def test_content_updated_at_semantics():
     assert thumb_res.json()["content_updated_at"] > ts_after_elem
 
 
+def test_is_favorite_migration_toggle_and_ownership():
+    import sqlite3
+    import time
+
+    from db import DB_PATH
+
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(canvases)").fetchall()]
+    conn.close()
+    assert "is_favorite" in cols
+
+    global current_test_user
+    current_test_user = "user-fav-owner"
+
+    c_res = client.post("/canvases", json={"name": "Fav Note", "elements": []}, headers=AUTH_HEADERS)
+    assert c_res.status_code == 200
+    canvas = c_res.json()
+    canvas_id = canvas["id"]
+    assert canvas["is_favorite"] is False
+    initial_content_ts = canvas["content_updated_at"]
+
+    time.sleep(0.02)
+    fav_res = client.patch(f"/canvases/{canvas_id}", json={"is_favorite": True}, headers=AUTH_HEADERS)
+    assert fav_res.status_code == 200
+    assert fav_res.json()["is_favorite"] is True
+    assert fav_res.json()["content_updated_at"] == initial_content_ts
+
+    list_res = client.get("/canvases", headers=AUTH_HEADERS)
+    assert list_res.status_code == 200
+    matched = [c for c in list_res.json() if c["id"] == canvas_id]
+    assert len(matched) == 1
+    assert matched[0]["is_favorite"] is True
+
+    # Ownership check: another user gets 404
+    current_test_user = "user-fav-intruder"
+    intruder_res = client.patch(f"/canvases/{canvas_id}", json={"is_favorite": False}, headers=AUTH_HEADERS)
+    assert intruder_res.status_code == 404
+
+    # Owner can un-favorite
+    current_test_user = "user-fav-owner"
+    unfav_res = client.patch(f"/canvases/{canvas_id}", json={"is_favorite": False}, headers=AUTH_HEADERS)
+    assert unfav_res.status_code == 200
+    assert unfav_res.json()["is_favorite"] is False
+
+
+
 
