@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MoreHorizontal, Edit2, FolderInput, Trash2, Check, X, Heart, Folder } from 'lucide-react';
 import { DropdownMenu } from './DropdownMenu';
 import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
+import { useCanvasThumbnail } from '@/lib/thumbnailCache';
 import type { CanvasMetadata } from '@/lib/canvasesApi';
 
 export interface NotebookCardProps {
@@ -29,6 +30,11 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
 }) => {
     const [isRenaming, setIsRenaming] = useState(false);
     const [renameValue, setRenameValue] = useState(canvas.name);
+    const { containerRef, src: thumbnailSrc } = useCanvasThumbnail(canvas.id, {
+        inlineThumbnail: canvas.thumbnail,
+        hasThumbnail: canvas.has_thumbnail,
+        thumbnailVersion: canvas.thumbnail_version || canvas.content_updated_at || canvas.updated_at,
+    });
 
     const handleSaveRename = async () => {
         if (!renameValue.trim() || renameValue.trim() === canvas.name) {
@@ -86,10 +92,13 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
             className="group relative flex flex-col text-left cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-md)]"
         >
             {/* Cover Surface (Frameless GoodNotes style on paper background) */}
-            <div className="relative aspect-[4/3] w-full rounded-[var(--lib-radius-md)] overflow-hidden border border-[var(--lib-border)] bg-[var(--lib-paper)] lib-motion group-hover:-translate-y-0.5 group-hover:shadow-[var(--lib-shadow-hover)]">
-                {canvas.thumbnail ? (
+            <div
+                ref={containerRef}
+                className="relative aspect-[4/3] w-full rounded-[var(--lib-radius-md)] overflow-hidden border border-[var(--lib-border)] bg-[var(--lib-paper)] lib-motion group-hover:-translate-y-0.5 group-hover:shadow-[var(--lib-shadow-hover)]"
+            >
+                {thumbnailSrc ? (
                     <img
-                        src={canvas.thumbnail}
+                        src={thumbnailSrc}
                         alt={canvas.name}
                         className="w-full h-full object-cover object-top light:invert-[0.93] light:hue-rotate-180 opacity-95 group-hover:opacity-100 lib-motion"
                     />

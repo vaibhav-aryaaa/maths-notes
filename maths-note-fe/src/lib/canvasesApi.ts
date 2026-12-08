@@ -16,6 +16,8 @@ export interface CanvasMetadata {
     folder_id?: string | null;
     name: string;
     thumbnail?: string | null;
+    has_thumbnail?: boolean;
+    thumbnail_version?: string | null;
     is_favorite?: boolean;
     created_at?: string;
     updated_at?: string;
@@ -118,6 +120,14 @@ export async function fetchCanvasDetail(canvasId: string, token?: string | null)
     if (!headers['Authorization']) return null;
     const res = await axios.get(`${getApiHost()}/canvases/${canvasId}`, { headers, timeout: DEFAULT_TIMEOUT });
     return res.data;
+}
+
+export async function fetchCanvasThumbnailBlob(canvasId: string, token?: string | null): Promise<Blob | null> {
+    const headers = await getAuthHeaders(token);
+    if (!headers['Authorization']) return null;
+    const res = await fetch(`${getApiHost()}/canvases/${canvasId}/thumbnail`, { headers });
+    if (!res.ok) return null;
+    return await res.blob();
 }
 
 export async function createCanvas(

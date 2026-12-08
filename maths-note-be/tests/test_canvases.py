@@ -119,7 +119,9 @@ def test_canvas_crud_and_metadata_lightweight():
     target = next((c for c in metadata_list if c["id"] == canvas_id), None)
     assert target is not None
     assert target["name"] == "Derivatives Lecture 1"
-    assert target["thumbnail"] == "data:image/png;base64,mockthumb"
+    assert "thumbnail" not in target  # 75C: thumbnails excluded from list
+    assert target["has_thumbnail"] is True
+    assert target["thumbnail_version"] is not None
     assert "elements" not in target  # Critical acceptance criterion: lightweight metadata only!
 
     # 4. GET /canvases/{id} - Must return full content including elements
@@ -439,6 +441,64 @@ def test_is_favorite_migration_toggle_and_ownership():
     unfav_res = client.patch(f"/canvases/{canvas_id}", json={"is_favorite": False}, headers=AUTH_HEADERS)
     assert unfav_res.status_code == 200
     assert unfav_res.json()["is_favorite"] is False
+
+
+def test_canvas_thumbnail_endpoint_and_etag():
+    import base64
+
+    global current_test_user
+    current_test_user = "user-thumb-owner"
+
+    png_bytes = b"\x89PNG\r\n\x1a\nfake-png-body"
+    data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode()
+
+    # Canvas with thumbnail
+    c_with = client.post(
+        "/canvases",
+        json={"name": "With Thumb", "thumbnail": data_url, "elements": []},
+        headers=AUTH_HEADERS,
+    )
+    assert c_with.status_code == 200
+    cid = c_with.json()["id"]
+
+    # Canvas without thumbnail
+    c_without = client.post(
+        "/canvases",
+        json={"name": "No Thumb", "elements": []},
+        headers=AUTH_HEADERS,
+    )
+    assert c_without.status_code == 200
+    cid_no_thumb = c_without.json()["id"]
+
+    # List metadata reflects has_thumbnail
+    listed = {c["id"]: c for c in client.get("/canvases", headers=AUTH_HEADERS).json()}
+    assert listed[cid]["has_thumbnail"] is True
+    assert listed[cid_no_thumb]["has_thumbnail"] is False
+    assert "thumbnail" not in listed[cid]
+
+    # GET thumbnail returns decoded bytes + ETag + Cache-Control
+    t_res = client.get(f"/canvases/{cid}/thumbnail", headers=AUTH_HEADERS)
+    assert t_res.status_code == 200
+    assert t_res.content == png_bytes
+    assert t_res.headers["content-type"] == "image/png"
+    assert "private, max-age=86400" in t_res.headers["cache-control"]
+    etag = t_res.headers["etag"]
+    assert etag
+
+    # 304 Not Modified when If-None-Match matches
+    t_304 = client.get(
+        f"/canvases/{cid}/thumbnail",
+        headers={**AUTH_HEADERS, "If-None-Match": etag},
+    )
+    assert t_304.status_code == 304
+
+    # 404 when canvas has no thumbnail
+    assert client.get(f"/canvases/{cid_no_thumb}/thumbnail", headers=AUTH_HEADERS).status_code == 404
+
+    # 404 for another user
+    current_test_user = "user-thumb-intruder"
+    assert client.get(f"/canvases/{cid}/thumbnail", headers=AUTH_HEADERS).status_code == 404
+
 
 
 

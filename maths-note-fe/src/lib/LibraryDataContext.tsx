@@ -470,15 +470,19 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }) => {
             const created = await apiCreateCanvas(payload);
             const nowIso = new Date().toISOString();
+            const thumb = created.thumbnail ?? payload.thumbnail ?? null;
+            const contentTs = created.content_updated_at ?? created.updated_at ?? nowIso;
             const metadata: CanvasMetadata = {
                 id: created.id,
                 user_id: created.user_id,
                 folder_id: created.folder_id ?? payload.folder_id ?? null,
                 name: created.name,
-                thumbnail: created.thumbnail ?? payload.thumbnail ?? null,
+                thumbnail: thumb,
+                has_thumbnail: Boolean(thumb),
+                thumbnail_version: contentTs,
                 created_at: created.created_at,
                 updated_at: created.updated_at ?? nowIso,
-                content_updated_at: created.content_updated_at ?? created.updated_at ?? nowIso,
+                content_updated_at: contentTs,
             };
             const nextCanvases = [metadata, ...canvasesRef.current];
             setCanvases(nextCanvases);

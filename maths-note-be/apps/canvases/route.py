@@ -1,7 +1,8 @@
+import base64
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 
 from auth import get_current_user, verify_app_key
 from db import (
@@ -10,6 +11,7 @@ from db import (
     delete_canvas,
     delete_folder,
     get_canvas_detail,
+    get_canvas_thumbnail,
     get_user_canvases_metadata,
     get_user_folders,
     get_user_trash,
@@ -172,6 +174,44 @@ async def list_canvases_metadata_endpoint(
     except Exception:
         logger.exception("Failed to list canvases metadata")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to list canvases.")
+
+
+@canvases_router.get("/{canvas_id}/thumbnail")
+@limiter.limit("120/minute")
+async def get_canvas_thumbnail_endpoint(
+    request: Request, canvas_id: str, user_id: str = Depends(get_current_user)
+):
+    try:
+        data = get_canvas_thumbnail(user_id=user_id, canvas_id=canvas_id)
+        if not data or not data.get("thumbnail"):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thumbnail not found.")
+
+        version = data.get("thumbnail_version") or ""
+        etag = f'"{version}"'
+        cache_headers = {"ETag": etag, "Cache-Control": "private, max-age=86400"}
+
+        if_none_match = request.headers.get("if-none-match", "").strip()
+        if if_none_match and (if_none_match == etag or if_none_match.removeprefix("W/") == etag):
+            return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=cache_headers)
+
+        raw = data["thumbnail"]
+        media_type = "image/png"
+        b64_part = raw
+        if raw.startswith("data:") and "," in raw:
+            header, b64_part = raw.split(",", 1)
+            media_type = header[5:].split(";", 1)[0] or "image/png"
+
+        try:
+            image_bytes = base64.b64decode(b64_part)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thumbnail not found.")
+
+        return Response(content=image_bytes, media_type=media_type, headers=cache_headers)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception(f"Failed to get thumbnail for canvas {canvas_id}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to get thumbnail.")
 
 
 @canvases_router.get("/{canvas_id}", response_model=CanvasDetailResponse)

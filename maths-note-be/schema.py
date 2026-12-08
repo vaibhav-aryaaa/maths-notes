@@ -163,7 +163,8 @@ class CanvasMetadataResponse(BaseModel):
     user_id: str
     folder_id: str | None = None
     name: str
-    thumbnail: str | None = None
+    has_thumbnail: bool = False
+    thumbnail_version: str | None = None
     is_favorite: bool = False
     created_at: str
     updated_at: str

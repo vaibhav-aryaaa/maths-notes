@@ -661,7 +661,9 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
         cursor = conn.cursor()
         if folder_id is not None:
             cursor.execute(
-                f"""SELECT id, user_id, folder_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at
+                f"""SELECT id, user_id, folder_id, name,
+                           CASE WHEN thumbnail IS NOT NULL AND thumbnail != '' THEN 1 ELSE 0 END AS has_thumbnail,
+                           is_favorite, created_at, updated_at, content_updated_at
                     FROM canvases
                     WHERE user_id = {p} AND folder_id = {p} AND deleted_at IS NULL
                     ORDER BY COALESCE(content_updated_at, updated_at) DESC""",
@@ -669,7 +671,9 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
             )
         else:
             cursor.execute(
-                f"""SELECT id, user_id, folder_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at
+                f"""SELECT id, user_id, folder_id, name,
+                           CASE WHEN thumbnail IS NOT NULL AND thumbnail != '' THEN 1 ELSE 0 END AS has_thumbnail,
+                           is_favorite, created_at, updated_at, content_updated_at
                     FROM canvases
                     WHERE user_id = {p} AND deleted_at IS NULL
                     ORDER BY COALESCE(content_updated_at, updated_at) DESC""",
@@ -678,21 +682,45 @@ def get_user_canvases_metadata(user_id: str, folder_id: str | None = None) -> li
         rows = cursor.fetchall()
         canvases = []
         for row in rows:
-            c_id, u_id, f_id, name, thumbnail, is_favorite, created_at, updated_at, content_updated_at = row
+            c_id, u_id, f_id, name, has_thumbnail, is_favorite, created_at, updated_at, content_updated_at = row
+            version = _format_datetime(content_updated_at or updated_at)
             canvases.append(
                 {
                     "id": c_id,
                     "user_id": u_id,
                     "folder_id": f_id,
                     "name": name,
-                    "thumbnail": thumbnail,
+                    "has_thumbnail": bool(has_thumbnail),
+                    "thumbnail_version": version,
                     "is_favorite": bool(is_favorite),
                     "created_at": _format_datetime(created_at),
                     "updated_at": _format_datetime(updated_at),
-                    "content_updated_at": _format_datetime(content_updated_at or updated_at),
+                    "content_updated_at": version,
                 }
             )
         return canvases
+    finally:
+        conn.close()
+
+
+def get_canvas_thumbnail(user_id: str, canvas_id: str) -> dict | None:
+    conn, p = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""SELECT thumbnail, updated_at, content_updated_at
+                FROM canvases
+                WHERE user_id = {p} AND id = {p}""",
+            (user_id, canvas_id),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return None
+        thumbnail, updated_at, content_updated_at = row
+        return {
+            "thumbnail": thumbnail,
+            "thumbnail_version": _format_datetime(content_updated_at or updated_at),
+        }
     finally:
         conn.close()
 

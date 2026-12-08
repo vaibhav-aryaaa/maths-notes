@@ -883,6 +883,7 @@ export default function LibraryScreen() {
                                             return (
                                                 <NotebookRow
                                                     key={canvas.id}
+                                                    canvasId={canvas.id}
                                                     name={canvas.name}
                                                     folderName={folderName}
                                                     onFolderClick={
@@ -892,6 +893,8 @@ export default function LibraryScreen() {
                                                     }
                                                     updatedAt={canvas.content_updated_at || canvas.updated_at}
                                                     thumbnail={canvas.thumbnail}
+                                                    hasThumbnail={canvas.has_thumbnail}
+                                                    thumbnailVersion={canvas.thumbnail_version || canvas.content_updated_at || canvas.updated_at}
                                                     isFavorite={Boolean(canvas.is_favorite)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
                                                     onClick={() => navigate(`/canvas/${canvas.id}`)}

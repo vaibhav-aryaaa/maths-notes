@@ -49,6 +49,7 @@ vi.mock('@/components/FolderFloat', () => ({
 vi.mock('@/lib/canvasesApi', () => ({
     fetchFolders: vi.fn(),
     fetchCanvasesMetadata: vi.fn(),
+    fetchCanvasThumbnailBlob: vi.fn(),
     createFolder: vi.fn(),
     updateFolder: vi.fn(),
     deleteFolder: vi.fn(),
@@ -1251,5 +1252,46 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         expect(canvasesApi.updateCanvas).toHaveBeenCalledTimes(1);
         expect(canvasesApi.updateCanvas).toHaveBeenCalledWith('c1', { is_favorite: true });
         expect(localStorage.getItem('math_note_favorites')).toBeNull();
+    });
+
+    it('Task 75C: lazy-loads thumbnail blob via fetchCanvasThumbnailBlob when has_thumbnail is true', async () => {
+        const now = new Date().toISOString();
+        const origCreate = URL.createObjectURL;
+        const origRevoke = URL.revokeObjectURL;
+        URL.createObjectURL = vi.fn(() => 'blob:mock-thumb-url');
+        URL.revokeObjectURL = vi.fn();
+
+        try {
+            vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+            vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([
+                {
+                    id: 'c-thumb',
+                    user_id: 'user-1',
+                    folder_id: null,
+                    name: 'Lazy Thumb Note',
+                    has_thumbnail: true,
+                    thumbnail_version: now,
+                    updated_at: now,
+                },
+            ]);
+            vi.mocked(canvasesApi.fetchCanvasThumbnailBlob).mockResolvedValue(
+                new Blob(['png'], { type: 'image/png' })
+            );
+
+            renderWithApp('/library');
+
+            await waitFor(() => {
+                expect(screen.getByText('Lazy Thumb Note')).toBeTruthy();
+            });
+
+            await waitFor(() => {
+                const img = screen.getByAltText('Lazy Thumb Note') as HTMLImageElement;
+                expect(img.src).toContain('blob:mock-thumb-url');
+            });
+            expect(canvasesApi.fetchCanvasThumbnailBlob).toHaveBeenCalledWith('c-thumb');
+        } finally {
+            URL.createObjectURL = origCreate;
+            URL.revokeObjectURL = origRevoke;
+        }
     });
 });

@@ -6,6 +6,7 @@ import { LibButton } from './LibButton';
 import { Modal } from './Modal';
 import { DropdownMenu } from './DropdownMenu';
 import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
+import { useCanvasThumbnail } from '@/lib/thumbnailCache';
 import { Folder, MoreHorizontal, Edit2, Trash2, Heart, Check, X } from 'lucide-react';
 
 export interface TrashItemRowProps {
@@ -70,11 +71,14 @@ export const TrashItemRow: React.FC<TrashItemRowProps> = ({
 };
 
 export interface NotebookRowProps {
+    canvasId?: string;
     name: string;
     folderName?: string;
     onFolderClick?: () => void;
     updatedAt?: string | null;
     thumbnail?: string | null;
+    hasThumbnail?: boolean;
+    thumbnailVersion?: string | null;
     isFavorite?: boolean;
     onToggleFavorite?: () => void;
     onClick: () => void;
@@ -84,11 +88,14 @@ export interface NotebookRowProps {
 }
 
 export const NotebookRow: React.FC<NotebookRowProps> = ({
+    canvasId,
     name,
     folderName,
     onFolderClick,
     updatedAt,
     thumbnail,
+    hasThumbnail,
+    thumbnailVersion,
     isFavorite = false,
     onToggleFavorite,
     onClick,
@@ -98,6 +105,11 @@ export const NotebookRow: React.FC<NotebookRowProps> = ({
 }) => {
     const [isRenaming, setIsRenaming] = useState(false);
     const [renameValue, setRenameValue] = useState(name);
+    const { containerRef, src: thumbnailSrc } = useCanvasThumbnail(canvasId, {
+        inlineThumbnail: thumbnail,
+        hasThumbnail,
+        thumbnailVersion,
+    });
 
     const handleSaveRename = async () => {
         if (!renameValue.trim() || renameValue.trim() === name) {
@@ -155,10 +167,13 @@ export const NotebookRow: React.FC<NotebookRowProps> = ({
             className="group flex items-center justify-between p-2.5 rounded-[var(--lib-radius-md)] border border-transparent hover:border-[var(--lib-border)] hover:bg-[var(--lib-bg-surface)] cursor-pointer select-none lib-motion outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)]"
         >
             <div className="flex items-center gap-3 overflow-hidden min-w-0 flex-1">
-                <div className="w-10 h-8 rounded-[var(--lib-radius-sm)] border border-[var(--lib-border)] overflow-hidden shrink-0 bg-[var(--lib-paper)]">
-                    {thumbnail ? (
+                <div
+                    ref={containerRef}
+                    className="w-10 h-8 rounded-[var(--lib-radius-sm)] border border-[var(--lib-border)] overflow-hidden shrink-0 bg-[var(--lib-paper)]"
+                >
+                    {thumbnailSrc ? (
                         <img
-                            src={thumbnail}
+                            src={thumbnailSrc}
                             alt={name}
                             className="w-full h-full object-cover light:invert-[0.93] light:hue-rotate-180"
                         />
