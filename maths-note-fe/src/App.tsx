@@ -154,6 +154,9 @@ const App = () => {
                                     <Route path="/" element={<ErrorBoundary name="Home Screen"><AppContent /></ErrorBoundary>} />
                                     <Route path="/canvas/:id" element={<ErrorBoundary name="Canvas Screen"><CanvasRoute /></ErrorBoundary>} />
                                     <Route path="/library" element={<ErrorBoundary name="Library Screen"><LibraryScreen /></ErrorBoundary>} />
+                                    <Route path="/library/recent" element={<ErrorBoundary name="Library Recent Screen"><LibraryScreen /></ErrorBoundary>} />
+                                    <Route path="/library/favorites" element={<ErrorBoundary name="Library Favorites Screen"><LibraryScreen /></ErrorBoundary>} />
+                                    <Route path="/library/trash" element={<ErrorBoundary name="Library Trash Screen"><LibraryScreen /></ErrorBoundary>} />
                                     <Route path="/library/folder/:folderId" element={<ErrorBoundary name="Library Folder Screen"><LibraryScreen /></ErrorBoundary>} />
                                     <Route path="/share/:shareId" element={<ErrorBoundary name="Share View"><ShareView /></ErrorBoundary>} />
                                     <Route path="/reset-password" element={<ErrorBoundary name="Reset Password"><ResetPassword /></ErrorBoundary>} />

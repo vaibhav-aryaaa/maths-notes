@@ -70,6 +70,9 @@ const renderWithApp = (initialPath = '/library', extra?: React.ReactNode) => {
                 <MemoryRouter initialEntries={[initialPath]}>
                     <Routes>
                         <Route path="/library" element={<LibraryScreen />} />
+                        <Route path="/library/recent" element={<LibraryScreen />} />
+                        <Route path="/library/favorites" element={<LibraryScreen />} />
+                        <Route path="/library/trash" element={<LibraryScreen />} />
                         <Route path="/library/folder/:folderId" element={<LibraryScreen />} />
                         <Route path="/canvas/:id" element={<div>Canvas View</div>} />
                         <Route path="/" element={<div>Landing View</div>} />
@@ -833,11 +836,12 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         fireEvent.click(layoutBtn);
         expect(screen.getByRole('button', { name: 'Switch to grid view' })).toBeTruthy();
 
-        const favBtn = screen.getByRole('button', { name: 'Show favourites only' });
-        expect(favBtn.getAttribute('aria-pressed')).toBe('false');
+        const favBtn = screen.getByRole('button', { name: 'Open Favourites' });
+        expect(favBtn.getAttribute('aria-current')).toBeNull();
         fireEvent.click(favBtn);
-        const favActiveBtn = screen.getByRole('button', { name: 'Show all notebooks' });
-        expect(favActiveBtn.getAttribute('aria-pressed')).toBe('true');
+        await waitFor(() => {
+            expect(favBtn.getAttribute('aria-current')).toBe('page');
+        });
 
         const themeBtn = screen.getByRole('button', { name: /Switch to (dark|light) mode/i });
         const initialThemeLabel = themeBtn.getAttribute('aria-label');

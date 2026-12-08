@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { 
     Folder as FolderIcon, 
     Trash2, 
@@ -8,8 +8,7 @@ import {
     MoreVertical, 
     AlertCircle, 
     Check, 
-    X, 
-    Heart 
+    X
 } from 'lucide-react';
 import { 
     Modal, 
@@ -28,7 +27,7 @@ import { useSolveHistory } from '@/hooks/useSolveHistory';
 import { useAuth } from '@/lib/AuthProvider';
 import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
 import { FolderFloat } from '@/components/FolderFloat';
-import { FloatingNavbar } from '@/components/FloatingNavbar';
+import { FloatingNavbar, type LibraryView } from '@/components/FloatingNavbar';
 import {
     NotebookCard,
     NotebookRow,
@@ -39,6 +38,7 @@ import {
 
 export default function LibraryScreen() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { folderId: routeFolderId } = useParams<{ folderId?: string }>();
     const { colorScheme, toggleColorScheme } = useMantineColorScheme();
     const { clearHistory } = useSolveHistory();
@@ -66,8 +66,17 @@ export default function LibraryScreen() {
         permanentlyDeleteCanvas: storePermanentlyDeleteCanvas,
     } = useLibraryData();
 
-    // Active folder scope
+    // Active route view
     const currentFolderId = routeFolderId || null;
+    const currentView: LibraryView = currentFolderId
+        ? 'folder'
+        : location.pathname.endsWith('/recent')
+          ? 'recent'
+          : location.pathname.endsWith('/favorites')
+            ? 'favorites'
+            : location.pathname.endsWith('/trash')
+              ? 'trash'
+              : 'library';
 
     // View layout
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -80,7 +89,6 @@ export default function LibraryScreen() {
             return [];
         }
     });
-    const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
     const [showAllNotebooks, setShowAllNotebooks] = useState(false);
     const [mountTime] = useState(() => Date.now());
     const RECENT_LIMIT = 4;
@@ -114,8 +122,6 @@ export default function LibraryScreen() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editingName, setEditingName] = useState('');
 
-    // Trash View
-    const [activeTab, setActiveTab] = useState<'all' | 'trash'>('all');
     const didMountRefreshRef = useRef(false);
 
     // 1. Auth Gate: Redirect to landing page only when truly signed out
@@ -134,18 +140,34 @@ export default function LibraryScreen() {
         }
     }, [status, user, refresh]);
 
-    // Refresh trash every time the Trash tab is opened
+    // Refresh trash every time /library/trash opens
     useEffect(() => {
-        if (activeTab === 'trash' && user && status === 'signedIn') {
+        if (currentView === 'trash' && user && status === 'signedIn') {
             void refreshTrash();
         }
-    }, [activeTab, user, status, refreshTrash]);
+    }, [currentView, user, status, refreshTrash]);
 
     // Find current folder metadata for breadcrumb
     const currentFolder = useMemo(() => {
         if (!currentFolderId) return null;
         return folders.find(f => f.id === currentFolderId) || null;
     }, [folders, currentFolderId]);
+
+    const RECENT_DAYS = 30;
+
+    // Derived counts for the header view switcher
+    const unfiledCanvasesCount = useMemo(
+        () => canvases.filter(c => !c.folder_id).length,
+        [canvases]
+    );
+    const recentCanvasesCount = useMemo(() => {
+        const cutoff = mountTime - RECENT_DAYS * 24 * 60 * 60 * 1000;
+        return canvases.filter(c => c.updated_at && new Date(c.updated_at).getTime() >= cutoff).length;
+    }, [canvases, mountTime]);
+    const favoritesCanvasesCount = useMemo(
+        () => canvases.filter(c => favorites.includes(c.id)).length,
+        [canvases, favorites]
+    );
 
     // Filter items by search
     const filteredFolders = useMemo(() => {
@@ -158,12 +180,12 @@ export default function LibraryScreen() {
         let list = currentFolderId
             ? canvases.filter(c => c.folder_id === currentFolderId)
             : canvases;
-        if (showFavoritesOnly) {
+        if (currentView === 'favorites' && !searchQuery.trim()) {
             list = list.filter(c => favorites.includes(c.id));
         }
         if (!searchQuery.trim()) return list;
         return list.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [canvases, currentFolderId, searchQuery, showFavoritesOnly, favorites]);
+    }, [canvases, currentFolderId, currentView, searchQuery, favorites]);
 
     const sortedCanvases = useMemo(() => {
         return [...filteredCanvases].sort((a, b) => {
@@ -452,17 +474,20 @@ export default function LibraryScreen() {
             <FloatingNavbar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
+                currentView={currentView}
+                onNavigateView={(view) => {
+                    if (view === 'library') navigate('/library');
+                    else navigate(`/library/${view}`);
+                }}
                 currentFolder={currentFolder}
                 folders={folders}
-                notebookCount={canvases.length}
+                libraryCount={unfiledCanvasesCount}
+                recentCount={recentCanvasesCount}
+                favoritesCount={favoritesCanvasesCount}
                 trashCount={trashStatus === 'idle' ? undefined : trashData.folders.length + trashData.canvases.length}
                 onSelectFolder={(fId) => navigate(fId ? `/library/folder/${fId}` : '/library')}
                 viewMode={viewMode}
                 onToggleViewMode={() => setViewMode(prev => prev === 'grid' ? 'list' : 'grid')}
-                showFavoritesOnly={showFavoritesOnly}
-                onToggleFavorites={() => setShowFavoritesOnly(prev => !prev)}
                 onCreateCanvas={() => setCreateCanvasModalOpen(true)}
                 onCreateFolder={() => setCreateFolderModalOpen(true)}
                 user={user}
@@ -474,7 +499,7 @@ export default function LibraryScreen() {
             {/* Main Library Container */}
             <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-8 flex flex-col gap-6 pt-5">
                 {/* Trash Header */}
-                {activeTab === 'trash' && (
+                {currentView === 'trash' && (
                     <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
                         <div className="flex items-center gap-2">
                             <Trash2 size={18} className="text-red-500" />
@@ -482,7 +507,7 @@ export default function LibraryScreen() {
                             <span className="text-xs text-[var(--lib-text-secondary)]">({trashData.folders.length + trashData.canvases.length} items)</span>
                         </div>
                         <button
-                            onClick={() => setActiveTab('all')}
+                            onClick={() => navigate('/library')}
                             className="text-xs font-semibold text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
                         >
                             Back to Library
@@ -490,25 +515,8 @@ export default function LibraryScreen() {
                     </div>
                 )}
 
-                {/* Favorites Active Banner */}
-                {showFavoritesOnly && activeTab === 'all' && (
-                    <div className="flex items-center justify-between pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
-                        <div className="flex items-center gap-2">
-                            <Heart size={16} className="text-[var(--lib-accent)] fill-[var(--lib-accent)]" />
-                            <span className="text-xs font-bold text-[var(--lib-text-primary)]">Filtered by Favourites</span>
-                            <span className="text-xs text-[var(--lib-text-secondary)]">({filteredCanvases.length} notes)</span>
-                        </div>
-                        <button
-                            onClick={() => setShowFavoritesOnly(false)}
-                            className="text-xs font-semibold text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:underline cursor-pointer bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded"
-                        >
-                            Clear Filter
-                        </button>
-                    </div>
-                )}
-
                 {/* Folder Breadcrumb */}
-                {currentFolder && activeTab === 'all' && (
+                {currentFolder && currentView === 'folder' && (
                     <nav aria-label="Breadcrumb" className="flex items-center justify-between pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
                         <div className="flex items-center gap-2">
                             <button
@@ -543,7 +551,7 @@ export default function LibraryScreen() {
                 )}
 
                 {/* Content View */}
-                {activeTab === 'all' ? (
+                {currentView !== 'trash' ? (
                     dataStatus === 'loading' || dataStatus === 'idle' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse" data-testid="library-skeleton">
                             {[...Array(6)].map((_, i) => (

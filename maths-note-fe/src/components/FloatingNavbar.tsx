@@ -15,27 +15,29 @@ import {
     ChevronDown,
     Heart,
     X,
-    ArrowLeft
+    Clock
 } from 'lucide-react';
 import { Menu, Tooltip } from '@mantine/core';
 import { AuthManager } from '@/components/AuthManager';
 import type { User } from '@supabase/supabase-js';
 import type { Folder } from '@/lib/canvasesApi';
 
+export type LibraryView = 'library' | 'recent' | 'favorites' | 'trash' | 'folder';
+
 export interface FloatingNavbarProps {
     searchQuery: string;
     onSearchChange: (query: string) => void;
-    activeTab: 'all' | 'trash';
-    onTabChange: (tab: 'all' | 'trash') => void;
+    currentView: LibraryView;
+    onNavigateView: (view: 'library' | 'recent' | 'favorites' | 'trash') => void;
     currentFolder?: Folder | null;
     folders?: Folder[];
-    notebookCount?: number;
+    libraryCount?: number;
+    recentCount?: number;
+    favoritesCount?: number;
     trashCount?: number;
     onSelectFolder?: (folderId: string | null) => void;
     viewMode: 'grid' | 'list';
     onToggleViewMode: () => void;
-    showFavoritesOnly?: boolean;
-    onToggleFavorites?: () => void;
     onCreateCanvas: () => void;
     onCreateFolder: () => void;
     user?: User | null;
@@ -47,17 +49,17 @@ export interface FloatingNavbarProps {
 export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
     searchQuery,
     onSearchChange,
-    activeTab,
-    onTabChange,
+    currentView,
+    onNavigateView,
     currentFolder = null,
     folders = [],
-    notebookCount,
+    libraryCount,
+    recentCount,
+    favoritesCount,
     trashCount,
     onSelectFolder,
     viewMode,
     onToggleViewMode,
-    showFavoritesOnly = false,
-    onToggleFavorites,
     onCreateCanvas,
     onCreateFolder,
     user = null,
@@ -65,6 +67,16 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
     colorScheme,
     onToggleColorScheme
 }) => {
+    const viewLabel =
+        currentView === 'recent'
+            ? 'Recent'
+            : currentView === 'favorites'
+              ? 'Favourites'
+              : currentView === 'trash'
+                ? 'Trash'
+                : currentView === 'folder'
+                  ? currentFolder?.name || 'Folder'
+                  : 'Library';
     return (
         <header className="sticky top-4 sm:top-5 z-40 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pointer-events-none transition-all">
             <div className="pointer-events-auto w-full rounded-full bg-white/80 dark:bg-[#121215]/80 backdrop-blur-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-[0_16px_50px_-8px_rgba(0,0,0,0.6),0_1px_3px_rgba(255,255,255,0.04)] px-4 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-4 sm:gap-6 md:gap-8 transition-all">
@@ -86,45 +98,55 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                             >
                                 <BookOpen size={14} className="text-[var(--lib-text-secondary)] shrink-0" />
                                 <span className="max-w-[120px] sm:max-w-[160px] truncate">
-                                    {activeTab === 'trash' ? 'Trash' : (currentFolder ? currentFolder.name : 'Library')}
+                                    {viewLabel}
                                 </span>
                                 <ChevronDown size={12} className="text-[var(--lib-text-secondary)] shrink-0 ml-0.5" />
                             </button>
                         </Menu.Target>
                         <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-stone-800 p-2 rounded-2xl shadow-2xl z-50 min-w-[220px]">
-                            {currentFolder && (
-                                <Menu.Item
-                                    leftSection={<ArrowLeft size={14} />}
-                                    onClick={() => {
-                                        onTabChange('all');
-                                        onSelectFolder?.(null);
-                                    }}
-                                    className="text-xs font-semibold rounded-xl text-[var(--lib-text-primary)] hover:underline p-2"
-                                >
-                                    Back to Root Library
-                                </Menu.Item>
-                            )}
-
                             <Menu.Item
                                 leftSection={<BookOpen size={14} />}
-                                onClick={() => {
-                                    onTabChange('all');
-                                    onSelectFolder?.(null);
-                                }}
-                                className={`text-xs font-semibold rounded-xl p-2 ${activeTab === 'all' && !currentFolder ? 'bg-stone-100 dark:bg-stone-800 font-bold text-stone-950 dark:text-white' : ''}`}
+                                onClick={() => onNavigateView('library')}
+                                className={`text-xs font-semibold rounded-xl p-2 ${currentView === 'library' ? 'bg-stone-100 dark:bg-stone-800 font-bold text-stone-950 dark:text-white' : ''}`}
                             >
                                 <div className="flex items-center justify-between w-full">
-                                    <span>All Notebooks</span>
-                                    {notebookCount !== undefined && (
-                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({notebookCount})</span>
+                                    <span>Library</span>
+                                    {libraryCount !== undefined && (
+                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({libraryCount})</span>
+                                    )}
+                                </div>
+                            </Menu.Item>
+
+                            <Menu.Item
+                                leftSection={<Clock size={14} />}
+                                onClick={() => onNavigateView('recent')}
+                                className={`text-xs font-semibold rounded-xl p-2 ${currentView === 'recent' ? 'bg-stone-100 dark:bg-stone-800 font-bold text-stone-950 dark:text-white' : ''}`}
+                            >
+                                <div className="flex items-center justify-between w-full">
+                                    <span>Recent</span>
+                                    {recentCount !== undefined && (
+                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({recentCount})</span>
+                                    )}
+                                </div>
+                            </Menu.Item>
+
+                            <Menu.Item
+                                leftSection={<Heart size={14} />}
+                                onClick={() => onNavigateView('favorites')}
+                                className={`text-xs font-semibold rounded-xl p-2 ${currentView === 'favorites' ? 'bg-stone-100 dark:bg-stone-800 font-bold text-stone-950 dark:text-white' : ''}`}
+                            >
+                                <div className="flex items-center justify-between w-full">
+                                    <span>Favourites</span>
+                                    {favoritesCount !== undefined && (
+                                        <span className="text-[11px] text-[var(--lib-text-secondary)] ml-2">({favoritesCount})</span>
                                     )}
                                 </div>
                             </Menu.Item>
 
                             <Menu.Item
                                 leftSection={<Trash2 size={14} />}
-                                onClick={() => onTabChange('trash')}
-                                className={`text-xs font-semibold rounded-xl text-red-500 hover:text-red-600 p-2 ${activeTab === 'trash' ? 'bg-red-50 dark:bg-red-950/20' : ''}`}
+                                onClick={() => onNavigateView('trash')}
+                                className={`text-xs font-semibold rounded-xl text-red-500 hover:text-red-600 p-2 ${currentView === 'trash' ? 'bg-red-50 dark:bg-red-950/20' : ''}`}
                             >
                                 <div className="flex items-center justify-between w-full">
                                     <span>Trash</span>
@@ -142,10 +164,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                         <Menu.Item
                                             key={f.id}
                                             leftSection={<FolderIcon size={14} className="text-[var(--lib-accent)] shrink-0" />}
-                                            onClick={() => {
-                                                onTabChange('all');
-                                                onSelectFolder?.(f.id);
-                                            }}
+                                            onClick={() => onSelectFolder?.(f.id)}
                                             className={`text-xs rounded-xl p-2 ${currentFolder?.id === f.id ? 'font-bold bg-stone-100 dark:bg-stone-800 text-[var(--lib-accent)]' : 'text-stone-700 dark:text-stone-300'}`}
                                         >
                                             <span className="truncate max-w-[170px] block">{f.name}</span>
@@ -201,24 +220,22 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                         </button>
                     </Tooltip>
 
-                    {/* Favorites Filter Button */}
-                    {onToggleFavorites && (
-                        <Tooltip label={showFavoritesOnly ? 'Show all notebooks' : 'Show favourites only'}>
-                            <button
-                                type="button"
-                                onClick={onToggleFavorites}
-                                className={`w-9 h-9 rounded-full border transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] ${
-                                    showFavoritesOnly
-                                        ? 'bg-[var(--lib-accent-subtle)] border-[var(--lib-accent)]/40 text-[var(--lib-accent)]'
-                                        : 'bg-white dark:bg-stone-900 border-stone-200/70 dark:border-stone-800 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:border-stone-300 dark:hover:border-stone-700'
-                                }`}
-                                aria-label={showFavoritesOnly ? 'Show all notebooks' : 'Show favourites only'}
-                                aria-pressed={showFavoritesOnly}
-                            >
-                                <Heart size={15} className={showFavoritesOnly ? 'fill-[var(--lib-accent)] text-[var(--lib-accent)]' : ''} />
-                            </button>
-                        </Tooltip>
-                    )}
+                    {/* Favourites View Link */}
+                    <Tooltip label="Favourites">
+                        <button
+                            type="button"
+                            onClick={() => onNavigateView('favorites')}
+                            className={`w-9 h-9 rounded-full border transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-95 cursor-pointer select-none flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] ${
+                                currentView === 'favorites'
+                                    ? 'bg-[var(--lib-accent-subtle)] border-[var(--lib-accent)]/40 text-[var(--lib-accent)]'
+                                    : 'bg-white dark:bg-stone-900 border-stone-200/70 dark:border-stone-800 text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:border-stone-300 dark:hover:border-stone-700'
+                            }`}
+                            aria-label="Open Favourites"
+                            aria-current={currentView === 'favorites' ? 'page' : undefined}
+                        >
+                            <Heart size={15} className={currentView === 'favorites' ? 'fill-[var(--lib-accent)] text-[var(--lib-accent)]' : ''} />
+                        </button>
+                    </Tooltip>
 
                     {/* Theme Toggle */}
                     <Tooltip label={colorScheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
