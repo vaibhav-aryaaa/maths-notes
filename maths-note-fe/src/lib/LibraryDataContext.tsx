@@ -26,6 +26,18 @@ const CACHE_KEY_PREFIX = 'solveiq_library_cache_v1_';
 const FOCUS_STALE_MS = 60_000;
 const SLOW_SERVER_MS = 3_000;
 
+const invalidateListeners = new Set<() => void>();
+
+export function invalidateLibrary(): void {
+    invalidateListeners.forEach(listener => {
+        try {
+            listener();
+        } catch {
+            // Ignore listener errors
+        }
+    });
+}
+
 interface LibraryCacheSnapshot {
     folders: Folder[];
     canvases: CanvasMetadata[];
@@ -168,13 +180,17 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const hasDataRef = useRef<boolean>(Boolean(userId && readLibraryCache(userId)));
     const lastFetchedAtRef = useRef<number>(0);
     const inFlightRef = useRef<Promise<void> | null>(null);
+    const pendingInvalidateRef = useRef<boolean>(false);
+    const refreshRef = useRef<() => Promise<void>>(async () => {});
     const foldersRef = useRef<Folder[]>(folders);
     const canvasesRef = useRef<CanvasMetadata[]>(canvases);
+    const trashStatusRef = useRef<LibraryStatus>(trashStatus);
 
     useEffect(() => {
         foldersRef.current = folders;
         canvasesRef.current = canvases;
-    }, [folders, canvases]);
+        trashStatusRef.current = trashStatus;
+    }, [folders, canvases, trashStatus]);
 
     const persistIfSignedIn = useCallback(
         (nextFolders: Folder[], nextCanvases: CanvasMetadata[]) => {
@@ -199,11 +215,13 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             setIsRefreshing(true);
             setRefreshError(false);
 
-            const slowTimer = setTimeout(() => {
-                if (activeUserIdRef.current === targetUserId) {
-                    setIsSlow(true);
-                }
-            }, SLOW_SERVER_MS);
+            const slowTimer = !isBackground
+                ? setTimeout(() => {
+                    if (activeUserIdRef.current === targetUserId) {
+                        setIsSlow(true);
+                    }
+                }, SLOW_SERVER_MS)
+                : null;
 
             try {
                 let result: [Folder[], CanvasMetadata[]];
@@ -241,12 +259,16 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     setError(message);
                 }
             } finally {
-                clearTimeout(slowTimer);
+                if (slowTimer) clearTimeout(slowTimer);
                 if (activeUserIdRef.current === targetUserId) {
                     setIsSlow(false);
                     setIsRefreshing(false);
                 }
                 inFlightRef.current = null;
+                if (pendingInvalidateRef.current && activeUserIdRef.current === targetUserId) {
+                    pendingInvalidateRef.current = false;
+                    void refreshRef.current();
+                }
             }
         };
 
@@ -254,6 +276,10 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         inFlightRef.current = promise;
         return promise;
     }, []);
+
+    useEffect(() => {
+        refreshRef.current = refresh;
+    }, [refresh]);
 
     // Handle auth state transitions (signedOut clears cache; signedIn loads cache + refreshes)
     useEffect(() => {
@@ -341,6 +367,23 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         };
     }, [userId, refresh]);
 
+    // Subscribe to external invalidation events (e.g. guest migration completion)
+    useEffect(() => {
+        const handleInvalidate = () => {
+            if (!activeUserIdRef.current) return;
+            if (inFlightRef.current) {
+                pendingInvalidateRef.current = true;
+                return;
+            }
+            void refresh();
+        };
+
+        invalidateListeners.add(handleInvalidate);
+        return () => {
+            invalidateListeners.delete(handleInvalidate);
+        };
+    }, [refresh]);
+
     // Optimistic / store-backed mutations
     const createFolder = useCallback(
         async (name: string) => {
@@ -366,6 +409,7 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const trashFolder = useCallback(
         async (id: string) => {
             await apiDeleteFolder(id);
+            const removed = foldersRef.current.find(f => f.id === id);
             const nextFolders = foldersRef.current.filter(f => f.id !== id);
             const nextCanvases = canvasesRef.current.map(c =>
                 c.folder_id === id ? { ...c, folder_id: null } : c
@@ -373,6 +417,12 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             setFolders(nextFolders);
             setCanvases(nextCanvases);
             persistIfSignedIn(nextFolders, nextCanvases);
+            if (trashStatusRef.current === 'ready' && removed) {
+                setTrashData(prev => ({
+                    ...prev,
+                    folders: [{ ...removed, deleted_at: new Date().toISOString() }, ...prev.folders],
+                }));
+            }
         },
         [persistIfSignedIn]
     );
@@ -427,9 +477,16 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const trashCanvas = useCallback(
         async (id: string) => {
             await apiDeleteCanvas(id);
+            const removed = canvasesRef.current.find(c => c.id === id);
             const nextCanvases = canvasesRef.current.filter(c => c.id !== id);
             setCanvases(nextCanvases);
             persistIfSignedIn(foldersRef.current, nextCanvases);
+            if (trashStatusRef.current === 'ready' && removed) {
+                setTrashData(prev => ({
+                    ...prev,
+                    canvases: [{ ...removed, deleted_at: new Date().toISOString() }, ...prev.canvases],
+                }));
+            }
         },
         [persistIfSignedIn]
     );
@@ -476,7 +533,14 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 canvases: prev.canvases.filter(c => c.id !== canvasId),
             }));
             if (restored) {
-                const nextCanvases = [{ ...restored, deleted_at: null }, ...canvasesRef.current];
+                const parentExists = restored.folder_id
+                    ? foldersRef.current.some(f => f.id === restored.folder_id)
+                    : false;
+                const nextFolderId = parentExists ? restored.folder_id : null;
+                const nextCanvases = [
+                    { ...restored, folder_id: nextFolderId, deleted_at: null },
+                    ...canvasesRef.current,
+                ];
                 setCanvases(nextCanvases);
                 persistIfSignedIn(foldersRef.current, nextCanvases);
             }

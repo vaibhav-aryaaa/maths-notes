@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
     Folder as FolderIcon, 
@@ -113,6 +113,7 @@ export default function LibraryScreen() {
 
     // Trash View
     const [activeTab, setActiveTab] = useState<'all' | 'trash'>('all');
+    const didMountRefreshRef = useRef(false);
 
     // 1. Auth Gate: Redirect to landing page only when truly signed out
     useEffect(() => {
@@ -121,12 +122,21 @@ export default function LibraryScreen() {
         }
     }, [status, navigate]);
 
-    // Fetch trash lazily when Trash tab is opened
+    // Silent background refresh once on mount when signed in (deduplicated by store)
     useEffect(() => {
-        if (activeTab === 'trash' && user && status === 'signedIn' && trashStatus === 'idle') {
+        if (didMountRefreshRef.current) return;
+        if (status === 'signedIn' && user) {
+            didMountRefreshRef.current = true;
+            void refresh();
+        }
+    }, [status, user, refresh]);
+
+    // Refresh trash every time the Trash tab is opened
+    useEffect(() => {
+        if (activeTab === 'trash' && user && status === 'signedIn') {
             void refreshTrash();
         }
-    }, [activeTab, user, status, trashStatus, refreshTrash]);
+    }, [activeTab, user, status, refreshTrash]);
 
     // Find current folder metadata for breadcrumb
     const currentFolder = useMemo(() => {
@@ -418,7 +428,7 @@ export default function LibraryScreen() {
                 currentFolder={currentFolder}
                 folders={folders}
                 notebookCount={canvases.length}
-                trashCount={trashData.folders.length + trashData.canvases.length}
+                trashCount={trashStatus === 'idle' ? undefined : trashData.folders.length + trashData.canvases.length}
                 onSelectFolder={(fId) => navigate(fId ? `/library/folder/${fId}` : '/library')}
                 viewMode={viewMode}
                 onToggleViewMode={() => setViewMode(prev => prev === 'grid' ? 'list' : 'grid')}

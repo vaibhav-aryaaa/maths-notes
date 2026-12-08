@@ -826,10 +826,29 @@ def restore_canvas(user_id: str, canvas_id: str) -> bool:
     try:
         cursor = conn.cursor()
         cursor.execute(
-            f"""UPDATE canvases
-                SET deleted_at = NULL, updated_at = {p}
+            f"""SELECT folder_id FROM canvases
                 WHERE user_id = {p} AND id = {p} AND deleted_at IS NOT NULL""",
-            (now, user_id, canvas_id),
+            (user_id, canvas_id),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return False
+
+        folder_id = row[0]
+        if folder_id is not None:
+            cursor.execute(
+                f"""SELECT 1 FROM folders
+                    WHERE id = {p} AND user_id = {p} AND deleted_at IS NULL""",
+                (folder_id, user_id),
+            )
+            if cursor.fetchone() is None:
+                folder_id = None
+
+        cursor.execute(
+            f"""UPDATE canvases
+                SET deleted_at = NULL, folder_id = {p}, updated_at = {p}
+                WHERE user_id = {p} AND id = {p} AND deleted_at IS NOT NULL""",
+            (folder_id, now, user_id, canvas_id),
         )
         if cursor.rowcount == 0:
             return False

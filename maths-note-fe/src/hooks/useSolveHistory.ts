@@ -15,6 +15,7 @@ import {
     clearGuestSession
 } from '@/lib/guestSession';
 import { createCanvas } from '@/lib/canvasesApi';
+import { invalidateLibrary } from '@/lib/LibraryDataContext';
 import { notifications } from '@mantine/notifications';
 
 export interface HistoryEntry {
@@ -204,6 +205,7 @@ export function useSolveHistory(activeCanvasId: string = DEFAULT_CANVAS_ID) {
             clearGuestSession();
 
             if (hasMigratedAnything) {
+                invalidateLibrary();
                 notifications.show({
                     title: 'Workspace Migrated',
                     message: 'Your guest whiteboard and history have been saved to your account!',

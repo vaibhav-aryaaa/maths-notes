@@ -9,6 +9,7 @@ import {
     useLibraryData,
     readLibraryCache,
     writeLibraryCache,
+    invalidateLibrary,
 } from './LibraryDataContext';
 import LibraryScreen from '@/screens/library';
 import * as canvasesApi from '@/lib/canvasesApi';
@@ -400,5 +401,314 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
         });
 
         expect(statuses).not.toContain('loading');
+    });
+
+    it('mounting LibraryScreen with cached data refreshes once in background, never sets loading, and renders updated name/thumbnail', async () => {
+        writeLibraryCache(
+            'user-1',
+            [],
+            [{ id: 'c1', user_id: 'user-1', folder_id: null, name: 'Old Name', thumbnail: 'old.png', updated_at: new Date().toISOString() }]
+        );
+
+        let resolveCanvases!: (v: canvasesApi.CanvasMetadata[]) => void;
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockImplementation(
+            () => new Promise(res => { resolveCanvases = res; })
+        );
+
+        const statuses: string[] = [];
+        const Spy = () => {
+            const { status } = useLibraryData();
+            statuses.push(status);
+            return null;
+        };
+
+        renderWithApp('/library', <Spy />);
+
+        // Cached name is shown immediately without skeleton
+        expect(screen.getByText('Old Name')).toBeTruthy();
+        expect(screen.queryByTestId('library-skeleton')).toBeNull();
+        expect(statuses).not.toContain('loading');
+
+        await waitFor(() => {
+            expect(typeof resolveCanvases).toBe('function');
+        });
+        expect(canvasesApi.fetchFolders).toHaveBeenCalledTimes(1);
+        expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            resolveCanvases([
+                { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Renamed Note', thumbnail: 'new.png', updated_at: new Date().toISOString() },
+            ]);
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText('Renamed Note')).toBeTruthy();
+            const img = screen.getByAltText('Renamed Note') as HTMLImageElement;
+            expect(img.getAttribute('src')).toBe('new.png');
+        });
+        expect(statuses).not.toContain('loading');
+    });
+
+    it('second mount while a refresh is in flight does not start a second request', async () => {
+        let resolveFolders!: (v: canvasesApi.Folder[]) => void;
+        let resolveCanvases!: (v: canvasesApi.CanvasMetadata[]) => void;
+
+        vi.mocked(canvasesApi.fetchFolders).mockImplementation(
+            () => new Promise(res => { resolveFolders = res; })
+        );
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockImplementation(
+            () => new Promise(res => { resolveCanvases = res; })
+        );
+
+        const TwoMounts = () => {
+            const [mountSecond, setMountSecond] = React.useState(false);
+            return (
+                <div>
+                    <LibraryScreen />
+                    {mountSecond && <LibraryScreen />}
+                    <button onClick={() => setMountSecond(true)}>Mount Second</button>
+                </div>
+            );
+        };
+
+        render(
+            <MantineProvider>
+                <Notifications />
+                <LibraryDataProvider>
+                    <MemoryRouter initialEntries={['/library']}>
+                        <Routes>
+                            <Route path="/library" element={<TwoMounts />} />
+                        </Routes>
+                    </MemoryRouter>
+                </LibraryDataProvider>
+            </MantineProvider>
+        );
+
+        await waitFor(() => {
+            expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
+        });
+
+        fireEvent.click(screen.getByText('Mount Second'));
+
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        // Deduplicated: still only 1 fetch in flight
+        expect(canvasesApi.fetchFolders).toHaveBeenCalledTimes(1);
+        expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            resolveFolders([]);
+            resolveCanvases([]);
+        });
+    });
+
+    it('guest migration completion triggers store refresh and First Notebook appears without a focus event', async () => {
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata)
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([
+                { id: 'c-first', user_id: 'user-1', folder_id: null, name: 'First Notebook', updated_at: new Date().toISOString() },
+            ]);
+        vi.mocked(canvasesApi.createCanvas).mockResolvedValue({
+            id: 'c-first',
+            user_id: 'user-1',
+            folder_id: null,
+            name: 'First Notebook',
+            updated_at: new Date().toISOString(),
+        });
+
+        renderWithApp('/library');
+
+        await waitFor(() => {
+            expect(screen.getByText('No notebooks yet')).toBeTruthy();
+        });
+
+        // Simulate guest migration finishing (createCanvas + invalidateLibrary, no focus event)
+        await act(async () => {
+            await canvasesApi.createCanvas({ name: 'First Notebook' });
+            invalidateLibrary();
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText('First Notebook')).toBeTruthy();
+        });
+        expect(canvasesApi.fetchCanvasesMetadata).toHaveBeenCalledTimes(2);
+    });
+
+    it('isSlow is never true while cached data is on screen, and is true after 3s when there is no data', async () => {
+        vi.useFakeTimers();
+
+        // 1. With cached data -> isSlow stays false even after 3.5s
+        writeLibraryCache(
+            'user-1',
+            [],
+            [{ id: 'c1', user_id: 'user-1', folder_id: null, name: 'Cached Note' }]
+        );
+        vi.mocked(canvasesApi.fetchFolders).mockImplementation(() => new Promise(() => {}));
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockImplementation(() => new Promise(() => {}));
+
+        const SlowSpy = () => {
+            const { isSlow } = useLibraryData();
+            return <span data-testid="is-slow">{String(isSlow)}</span>;
+        };
+
+        const { unmount } = render(
+            <MantineProvider>
+                <LibraryDataProvider>
+                    <SlowSpy />
+                </LibraryDataProvider>
+            </MantineProvider>
+        );
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3500);
+        });
+        expect(screen.getByTestId('is-slow').textContent).toBe('false');
+        unmount();
+
+        // 2. Without cached data -> isSlow becomes true after 3s
+        localStorage.clear();
+        render(
+            <MantineProvider>
+                <LibraryDataProvider>
+                    <SlowSpy />
+                </LibraryDataProvider>
+            </MantineProvider>
+        );
+
+        expect(screen.getByTestId('is-slow').textContent).toBe('false');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3100);
+        });
+        expect(screen.getByTestId('is-slow').textContent).toBe('true');
+    });
+
+    it('opening Trash, closing it, trashing a notebook, and opening Trash again refetches and lists the notebook without showing skeleton', async () => {
+        const note = { id: 'c1', user_id: 'user-1', folder_id: null, name: 'Algebra Notes', updated_at: new Date().toISOString() };
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([note]);
+        vi.mocked(canvasesApi.deleteCanvas).mockResolvedValue({ status: 'success' });
+        vi.mocked(canvasesApi.fetchTrash)
+            .mockResolvedValueOnce({ folders: [], canvases: [] })
+            .mockResolvedValueOnce({
+                folders: [],
+                canvases: [{ ...note, deleted_at: new Date().toISOString() }],
+            });
+
+        const TrashHarness = () => {
+            const { trashCanvas } = useLibraryData();
+            return (
+                <button data-testid="trash-c1" onClick={() => void trashCanvas('c1')}>
+                    Trash C1
+                </button>
+            );
+        };
+
+        renderWithApp('/library', <TrashHarness />);
+
+        await waitFor(() => {
+            expect(screen.getByText('Algebra Notes')).toBeTruthy();
+        });
+
+        // Open Trash first time -> Trash count hidden while idle, then becomes (0)
+        fireEvent.click(screen.getByRole('button', { name: /Library Navigation Menu/i }));
+        await waitFor(() => {
+            const trashItem = screen.getByRole('menuitem', { name: /Trash/i });
+            expect(trashItem.textContent).not.toContain('(0)');
+            fireEvent.click(trashItem);
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText('Trash is empty')).toBeTruthy();
+        });
+        expect(canvasesApi.fetchTrash).toHaveBeenCalledTimes(1);
+
+        // Close Trash
+        fireEvent.click(screen.getByText('Back to All Items'));
+        await waitFor(() => {
+            expect(screen.getByText('Algebra Notes')).toBeTruthy();
+        });
+
+        // Trash the notebook
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('trash-c1'));
+        });
+
+        // Open Trash again -> refetches and does NOT show skeleton (no Loader)
+        fireEvent.click(screen.getByRole('button', { name: /Library Navigation Menu/i }));
+        await waitFor(() => {
+            fireEvent.click(screen.getByRole('menuitem', { name: /Trash/i, hidden: true }));
+        });
+
+        // Since trashStatus is already 'ready', no Mantine Loader skeleton should appear
+        expect(document.querySelector('.mantine-Loader-root')).toBeNull();
+
+        await waitFor(() => {
+            expect(canvasesApi.fetchTrash).toHaveBeenCalledTimes(2);
+            expect(screen.getByText('Algebra Notes')).toBeTruthy();
+        });
+    });
+
+    it('restoreCanvas with a trashed parent folder restores to root (folder_id: null)', async () => {
+        const trashedNote = {
+            id: 'c-orphaned',
+            user_id: 'user-1',
+            folder_id: 'f-trashed',
+            name: 'Orphaned Note',
+            deleted_at: new Date().toISOString(),
+        };
+        vi.mocked(canvasesApi.fetchFolders).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchCanvasesMetadata).mockResolvedValue([]);
+        vi.mocked(canvasesApi.fetchTrash).mockResolvedValue({
+            folders: [{ id: 'f-trashed', user_id: 'user-1', name: 'Trashed Folder', deleted_at: new Date().toISOString() }],
+            canvases: [trashedNote],
+        });
+        vi.mocked(canvasesApi.restoreCanvas).mockResolvedValue({ status: 'success' });
+
+        const RestoreHarness = () => {
+            const { canvases, status, refreshTrash, restoreCanvas, trashStatus } = useLibraryData();
+            return (
+                <div>
+                    <button onClick={() => void refreshTrash()}>Load Trash</button>
+                    <button onClick={() => void restoreCanvas('c-orphaned')}>Restore</button>
+                    <span data-testid="lib-status">{status}</span>
+                    <span data-testid="trash-status">{trashStatus}</span>
+                    <span data-testid="restored-folder-id">
+                        {canvases.find(c => c.id === 'c-orphaned')?.folder_id === null ? 'null' : String(canvases.find(c => c.id === 'c-orphaned')?.folder_id)}
+                    </span>
+                </div>
+            );
+        };
+
+        render(
+            <MantineProvider>
+                <LibraryDataProvider>
+                    <RestoreHarness />
+                </LibraryDataProvider>
+            </MantineProvider>
+        );
+
+        await waitFor(() => {
+            expect(screen.getByTestId('lib-status').textContent).toBe('ready');
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('Load Trash'));
+        });
+
+        await waitFor(() => {
+            expect(screen.getByTestId('trash-status').textContent).toBe('ready');
+        });
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('Restore'));
+        });
+
+        await waitFor(() => {
+            expect(screen.getByTestId('restored-folder-id').textContent).toBe('null');
+        });
     });
 });
