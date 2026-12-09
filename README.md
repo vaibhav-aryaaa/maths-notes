@@ -242,7 +242,6 @@ math-note/
 ├── docs/                       # Evaluation baseline and design notes
 ├── LICENSE                     # MIT License
 ├── README.md                   # Project documentation
-├── future.md                   # Feature exploration & roadmap
 ├── docker-compose.yml          # Container configuration
 │
 ├── maths-note-fe/              # React 19 Frontend
@@ -277,25 +276,6 @@ math-note/
     ├── main.py                 # FastAPI application root & middleware
     └── requirements.txt
 ```
-
----
-
-## Roadmap & Current Focus
-
-See [future.md](./future.md) for upcoming architecture plans and exploratory features:
-
-- [x] **Notebooks & Folders Workspace**
-- [x] **Library Redesign & Views** (Library, Recent, Favourites, Trash routes, metadata-only cache, lazy thumbnails)
-- [x] **Answer Verification** (Independent verification and answer correction on step expansion)
-- [x] **Evaluation Set** (79-case benchmark suite and baseline report)
-- [x] **Guest Mode Rework & Account Migration**
-- [x] **Skip AI Call on Empty Selection**
-- [x] **Copy / Paste / Duplicate Canvas Elements**
-- [x] **PWA Precache Reduction & Route Splitting**
-- [ ] **Dynamic 2D/3D Function Plotting** (Interactive curves & graphs via Plotly / Desmos)
-- [ ] **Multi-Page PDF Note Export** (Formatted export of canvas, formulas, and derivations)
-- [ ] **Apple Pencil Pressure & Stylus Dynamics** (`PointerEvent.pressure` sensitivity)
-- [ ] **Realtime Multiplayer Collaboration** (Live co-editing via WebSockets / Supabase Realtime)
 
 ---
 
