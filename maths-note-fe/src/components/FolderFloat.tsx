@@ -538,7 +538,7 @@ export const FolderFloat: React.FC<FolderFloatProps> = ({
 
         {/* Optional 3-dots actions menu pinned top-right, offset outside folder flap */}
         {actionsMenu && (
-          <div className="absolute -top-1.5 -right-2 z-[4] pointer-events-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute -top-1.5 -right-7 z-[4] pointer-events-auto" onClick={(e) => e.stopPropagation()}>
             {actionsMenu}
           </div>
         )}

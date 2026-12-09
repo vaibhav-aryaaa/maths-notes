@@ -13,8 +13,8 @@
 During baseline stress-testing, Groq free-tier on-demand accounts hit a hard daily cap of **200,000 tokens per day (TPD)**. At approximately ~2,300 tokens per vision request, this creates a hard quota cliff at approximately ~85 image solves per day across all users.
 
 **Decision**:
-- **Default Solver**: `SOLVER_PROVIDER=gemini` with `gemini-3.5-flash-lite` as the primary fast solver (sub-second latency, high daily capacity) and `gemini-3.5-flash` as the verifier.
-- **Fallback**: Groq (`qwen/qwen3.8-27b`) is preserved as transparent fallback.
+- **Default Solver**: `SOLVER_PROVIDER=groq` with `qwen/qwen3.8-27b` as the launch default fast solver, `gemini-3.5-flash-lite` (`SOLVER_PROVIDER=gemini`) as the automatic fallback when `GEMINI_API_KEY` is set, and `gemini-3.5-flash` (`EXPLAIN_PROVIDER=gemini`) as the verifier.
+- **Known Limit**: Groq's free-tier on-demand cap of 200,000 TPD (~85 image solves/day) remains the primary rate-limit constraint, mitigated by automatic fallback to Gemini when Groq fails.
 - **No Silent Fallback in Benchmarks**: The evaluation runner enforces 100% provider adherence during benchmark runs without silent switching.
 
 ### Provider Execution Counts
@@ -36,6 +36,8 @@ The benchmark partitions evaluations into three distinct suites to isolate OCR t
 ---
 
 ## 3. Results Summary: Fast vs After Verification
+
+> **Note**: These numbers were measured with Gemini (`gemini-3.5-flash-lite`) as the fast solver, not the Groq default. They have not been re-measured for the Groq default.
 
 | Category | Text Proxy (Fast → Final) | Synthetic Typed (Fast → Final) | Canvas Handwritten (Fast → Final) |
 | :--- | :---: | :---: | :---: |
