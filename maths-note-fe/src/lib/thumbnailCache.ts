@@ -44,13 +44,46 @@ async function getCachedBlob(key: string): Promise<Blob | null> {
     });
 }
 
-async function setCachedBlob(key: string, blob: Blob): Promise<void> {
+async function setCachedBlob(canvasId: string, key: string, blob: Blob): Promise<void> {
     const db = await openThumbnailDb();
     if (!db) return;
     await new Promise<void>(resolve => {
         try {
             const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(blob, key);
+            const store = tx.objectStore(STORE_NAME);
+            const keysReq = store.getAllKeys();
+            keysReq.onsuccess = () => {
+                const prefix = `${canvasId}:`;
+                for (const existingKey of keysReq.result || []) {
+                    if (
+                        typeof existingKey === 'string' &&
+                        existingKey.startsWith(prefix) &&
+                        existingKey !== key
+                    ) {
+                        store.delete(existingKey);
+                    }
+                }
+                store.put(blob, key);
+            };
+            keysReq.onerror = () => {
+                store.put(blob, key);
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+        } catch {
+            resolve();
+        }
+    });
+}
+
+export async function clearThumbnailCache(): Promise<void> {
+    inFlight.clear();
+    const db = await openThumbnailDb();
+    if (!db) return;
+    await new Promise<void>(resolve => {
+        try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
             tx.oncomplete = () => resolve();
             tx.onerror = () => resolve();
         } catch {
@@ -94,9 +127,9 @@ export function loadCanvasThumbnailBlob(canvasId: string, version?: string | nul
 
         await acquireSlot();
         try {
-            const blob = await fetchCanvasThumbnailBlob(canvasId);
+            const blob = await fetchCanvasThumbnailBlob(canvasId, version);
             if (blob) {
-                await setCachedBlob(cacheKey, blob);
+                await setCachedBlob(canvasId, cacheKey, blob);
             }
             return blob;
         } catch {

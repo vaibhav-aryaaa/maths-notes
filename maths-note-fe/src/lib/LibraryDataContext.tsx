@@ -19,6 +19,7 @@ import {
     type TrashData,
 } from '@/lib/canvasesApi';
 import { useAuth } from '@/lib/AuthProvider';
+import { clearThumbnailCache } from '@/lib/thumbnailCache';
 import { notifications } from '@mantine/notifications';
 
 export type LibraryStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -272,39 +273,10 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
                 if (activeUserIdRef.current !== targetUserId) return;
 
-                const [fetchedFolders] = result;
-                let [, fetchedCanvases] = result;
+                const [fetchedFolders, fetchedCanvases] = result;
 
-                // One-time migration from localStorage 'math_note_favorites' -> server is_favorite
-                try {
-                    const rawFavs = localStorage.getItem('math_note_favorites');
-                    if (rawFavs !== null) {
-                        const parsed = JSON.parse(rawFavs);
-                        if (Array.isArray(parsed)) {
-                            const existingIds = new Set(fetchedCanvases.map(c => c.id));
-                            const toMigrate = parsed.filter(
-                                (id): id is string =>
-                                    typeof id === 'string' &&
-                                    existingIds.has(id) &&
-                                    !fetchedCanvases.find(c => c.id === id)?.is_favorite
-                            );
-                            if (toMigrate.length > 0) {
-                                await Promise.all(
-                                    toMigrate.map(id => apiUpdateCanvas(id, { is_favorite: true }))
-                                );
-                                if (activeUserIdRef.current !== targetUserId) return;
-                                const migratedSet = new Set(toMigrate);
-                                fetchedCanvases = fetchedCanvases.map(c =>
-                                    migratedSet.has(c.id) ? { ...c, is_favorite: true } : c
-                                );
-                            }
-                            localStorage.removeItem('math_note_favorites');
-                        }
-                    }
-                } catch {
-                    // Keep math_note_favorites for retry on next load if migration failed
-                }
-
+                foldersRef.current = fetchedFolders;
+                canvasesRef.current = fetchedCanvases;
                 setFolders(fetchedFolders);
                 setCanvases(fetchedCanvases);
                 setStatus('ready');
@@ -314,6 +286,40 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 hasDataRef.current = true;
                 lastFetchedAtRef.current = Date.now();
                 writeLibraryCache(targetUserId, fetchedFolders, fetchedCanvases);
+
+                // One-time background migration from localStorage 'math_note_favorites' -> server is_favorite
+                void (async () => {
+                    try {
+                        const rawFavs = localStorage.getItem('math_note_favorites');
+                        if (rawFavs === null) return;
+                        const parsed = JSON.parse(rawFavs);
+                        if (!Array.isArray(parsed)) return;
+
+                        const existingIds = new Set(fetchedCanvases.map(c => c.id));
+                        const toMigrate = parsed.filter(
+                            (id): id is string =>
+                                typeof id === 'string' &&
+                                existingIds.has(id) &&
+                                !fetchedCanvases.find(c => c.id === id)?.is_favorite
+                        );
+                        if (toMigrate.length > 0) {
+                            await Promise.all(
+                                toMigrate.map(id => apiUpdateCanvas(id, { is_favorite: true }))
+                            );
+                            if (activeUserIdRef.current !== targetUserId) return;
+                            const migratedSet = new Set(toMigrate);
+                            const nextCanvases = canvasesRef.current.map(c =>
+                                migratedSet.has(c.id) ? { ...c, is_favorite: true } : c
+                            );
+                            canvasesRef.current = nextCanvases;
+                            setCanvases(nextCanvases);
+                            writeLibraryCache(targetUserId, foldersRef.current, nextCanvases);
+                        }
+                        localStorage.removeItem('math_note_favorites');
+                    } catch {
+                        // Keep math_note_favorites for retry on next load if migration failed
+                    }
+                })();
             } catch (err) {
                 if (activeUserIdRef.current !== targetUserId) return;
 
@@ -356,6 +362,7 @@ export const LibraryDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             lastFetchedAtRef.current = 0;
             inFlightRef.current = null;
             clearLibraryCache();
+            void clearThumbnailCache();
             Promise.resolve().then(() => {
                 setFolders([]);
                 setCanvases([]);

@@ -122,10 +122,15 @@ export async function fetchCanvasDetail(canvasId: string, token?: string | null)
     return res.data;
 }
 
-export async function fetchCanvasThumbnailBlob(canvasId: string, token?: string | null): Promise<Blob | null> {
+export async function fetchCanvasThumbnailBlob(
+    canvasId: string,
+    version?: string | null,
+    token?: string | null
+): Promise<Blob | null> {
     const headers = await getAuthHeaders(token);
     if (!headers['Authorization']) return null;
-    const res = await fetch(`${getApiHost()}/canvases/${canvasId}/thumbnail`, { headers });
+    const query = version ? `?v=${encodeURIComponent(version)}` : '';
+    const res = await fetch(`${getApiHost()}/canvases/${canvasId}/thumbnail${query}`, { headers });
     if (!res.ok) return null;
     return await res.blob();
 }

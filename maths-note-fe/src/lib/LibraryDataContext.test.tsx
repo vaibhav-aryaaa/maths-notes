@@ -1288,7 +1288,7 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
                 const img = screen.getByAltText('Lazy Thumb Note') as HTMLImageElement;
                 expect(img.src).toContain('blob:mock-thumb-url');
             });
-            expect(canvasesApi.fetchCanvasThumbnailBlob).toHaveBeenCalledWith('c-thumb');
+            expect(canvasesApi.fetchCanvasThumbnailBlob).toHaveBeenCalledWith('c-thumb', now);
         } finally {
             URL.createObjectURL = origCreate;
             URL.revokeObjectURL = origRevoke;
@@ -1374,5 +1374,26 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             expect(matches.length).toBeGreaterThanOrEqual(2);
             expect(screen.getByText('Notebook limit reached')).toBeTruthy();
         });
+    });
+
+    it('fetchCanvasThumbnailBlob requests /canvases/{id}/thumbnail?v=<thumbnail_version>', async () => {
+        const realApi = await vi.importActual<typeof import('@/lib/canvasesApi')>('@/lib/canvasesApi');
+        const origFetch = globalThis.fetch;
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            blob: async () => new Blob(['png'], { type: 'image/png' }),
+        });
+        globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+        try {
+            const version = '2026-12-08T10:00:00+00:00';
+            await realApi.fetchCanvasThumbnailBlob('canvas-123', version, 'tok-abc');
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            const [calledUrl, calledInit] = fetchMock.mock.calls[0];
+            expect(calledUrl).toContain(`/canvases/canvas-123/thumbnail?v=${encodeURIComponent(version)}`);
+            expect(calledInit.headers.Authorization).toBe('Bearer tok-abc');
+        } finally {
+            globalThis.fetch = origFetch;
+        }
     });
 });
