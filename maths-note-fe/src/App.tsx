@@ -4,7 +4,7 @@ import '@mantine/core/styles.css';
 import { MantineProvider, useMantineColorScheme, createTheme, type MantineColorsTuple } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import '@mantine/notifications/styles.css';
-import { Loader2 } from 'lucide-react';
+import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
 
 // Warm amber primary palette for Mantine
 const amberPalette: MantineColorsTuple = [
@@ -47,8 +47,8 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import '@/index.css';
 
 const RouteFallback = () => (
-    <div className="w-full h-screen flex items-center justify-center bg-[var(--lib-bg-page)] text-[var(--lib-accent)]">
-        <Loader2 className="w-7 h-7 animate-spin text-[var(--lib-accent)]" />
+    <div className="w-full h-screen flex items-center justify-center bg-[var(--lib-bg-page)]">
+        <SolveIQLoader />
     </div>
 );
 

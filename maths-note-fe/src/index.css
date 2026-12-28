@@ -403,3 +403,41 @@ body,
 .glassmorphic-panel {
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
 }
+
+@keyframes solveiq-text-glow-light {
+  0%, 100% {
+    opacity: 0.45;
+    text-shadow: 0 0 8px rgba(217, 119, 6, 0.1);
+  }
+  50% {
+    opacity: 0.95;
+    text-shadow: 0 0 16px rgba(217, 119, 6, 0.28);
+  }
+}
+
+@keyframes solveiq-text-glow-dark {
+  0%, 100% {
+    opacity: 0.45;
+    text-shadow: 0 0 8px rgba(245, 158, 11, 0.15);
+  }
+  50% {
+    opacity: 0.95;
+    text-shadow: 0 0 18px rgba(245, 158, 11, 0.42);
+  }
+}
+
+.solveiq-text-loader {
+  display: inline-block;
+  animation: solveiq-text-glow-light 2.4s ease-in-out infinite;
+}
+
+.dark .solveiq-text-loader {
+  animation-name: solveiq-text-glow-dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solveiq-text-loader {
+    animation: none;
+    opacity: 0.85;
+  }
+}

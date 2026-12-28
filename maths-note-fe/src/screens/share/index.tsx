@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
-import { Loader2, AlertCircle, ArrowLeft, ExternalLink } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
 import { DraggableResultCard } from '@/components/DraggableResultCard';
 import type { GeneratedResult } from '@/types';
 
@@ -100,7 +101,7 @@ export default function ShareView() {
             <main className="flex-1 w-full max-w-6xl mx-auto px-6 py-10 flex flex-col items-center justify-center min-h-0">
                 {loading ? (
                     <div className="flex flex-col items-center gap-3">
-                        <Loader2 className="animate-spin text-stone-900 dark:text-white w-10 h-10" />
+                        <SolveIQLoader />
                         <p className="text-stone-500 dark:text-gray-400 text-sm font-medium">Retrieving shared solution...</p>
                     </div>
                 ) : error ? (

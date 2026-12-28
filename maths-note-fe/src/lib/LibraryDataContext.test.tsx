@@ -661,8 +661,8 @@ describe('LibraryDataProvider & LibraryScreen (Task 73A)', () => {
             fireEvent.click(screen.getByRole('menuitem', { name: /Trash/i, hidden: true }));
         });
 
-        // Since trashStatus is already 'ready', no Mantine Loader skeleton should appear
-        expect(document.querySelector('.mantine-Loader-root')).toBeNull();
+        // Since trashStatus is already 'ready', no SolveIQLoader should appear
+        expect(screen.queryByTestId('solveiq-loader')).toBeNull();
 
         await waitFor(() => {
             expect(canvasesApi.fetchTrash).toHaveBeenCalledTimes(2);

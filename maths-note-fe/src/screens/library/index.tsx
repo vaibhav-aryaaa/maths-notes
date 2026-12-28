@@ -14,9 +14,9 @@ import {
     Modal, 
     TextInput, 
     Menu, 
-    Loader, 
     useMantineColorScheme 
 } from '@mantine/core';
+import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
 import { notifications } from '@mantine/notifications';
 import { 
     type Folder, 
@@ -927,7 +927,7 @@ export default function LibraryScreen() {
                     /* Trash View */
                     trashStatus === 'loading' || trashStatus === 'idle' ? (
                         <div className="flex h-64 w-full items-center justify-center">
-                            <Loader color="red" />
+                            <SolveIQLoader />
                         </div>
                     ) : trashStatus === 'error' ? (
                         <div className="flex flex-col items-center justify-center p-12 border border-dashed border-red-300 dark:border-red-900/50 rounded-3xl text-center" role="alert">
