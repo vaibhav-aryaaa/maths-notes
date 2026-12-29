@@ -17,6 +17,7 @@ import { fetchCanvasDetail, updateCanvas } from '@/lib/canvasesApi';
 import { useSolveHistory } from '@/hooks/useSolveHistory';
 import { useAuth } from '@/lib/AuthProvider';
 import { trackEvent } from '@/lib/analytics';
+import { runViewTransition } from '@/lib/viewTransition';
 import { HistorySidebar } from '@/components/HistorySidebar';
 import { AuthManager } from '@/components/AuthManager';
 import { CopilotPanel } from '@/components/CopilotPanel';
@@ -1226,7 +1227,7 @@ export default function Home() {
 
     return (
         <div
-            className="fixed inset-0 w-full h-full overflow-hidden select-none canvas-stage-enter"
+            className="fixed inset-0 w-full h-full overflow-hidden select-none"
             style={{ viewTransitionName: 'notebook-paper' }}
         >
             {/* Left side collapsible Sidebar panel containing Memory and Solve History */}
@@ -1270,7 +1271,7 @@ export default function Home() {
                 {!isSidebarOpen && (
                     <div className="flex items-center gap-2 bg-white/90 dark:bg-black/80 backdrop-blur-md px-3.5 h-10 border border-stone-200 dark:border-[#333] rounded-xl shadow-lg animate-in fade-in slide-in-from-left-4 duration-300">
                         <span 
-                            onClick={() => user ? navigate('/library') : undefined}
+                            onClick={() => (user ? void runViewTransition(() => navigate('/library')) : undefined)}
                             className={`text-sm font-extrabold tracking-tight font-sans select-none ${user ? 'cursor-pointer hover:opacity-80' : ''}`}
                         >
                             solve<span className="text-stone-900 dark:text-white">IQ</span>
@@ -1310,7 +1311,7 @@ export default function Home() {
 
                 {user && (
                     <button
-                        onClick={() => navigate('/library')}
+                        onClick={() => void runViewTransition(() => navigate('/library'))}
                         className="bg-white/90 dark:bg-black/80 hover:bg-slate-50 dark:hover:bg-[#1e1e1e] text-stone-700 dark:text-stone-300 hover:text-teal-600 dark:hover:text-teal-400 border border-stone-200 dark:border-[#333] transition-all shadow-lg px-3 h-10 rounded-xl flex items-center gap-1.5 font-bold text-xs cursor-pointer"
                         title="Open Library"
                     >

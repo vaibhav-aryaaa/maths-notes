@@ -11,7 +11,7 @@ export interface NotebookCardProps {
     onFolderClick?: () => void;
     isFavorite?: boolean;
     onToggleFavorite?: () => void;
-    onClick: () => void;
+    onClick: () => void | Promise<void>;
     onRename: (newName: string) => Promise<void>;
     onMove?: () => void;
     onDelete: () => Promise<void>;
@@ -82,10 +82,15 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
     ];
 
     const handleOpen = () => {
-        if (containerRef.current) {
-            containerRef.current.style.viewTransitionName = 'notebook-paper';
+        const coverEl = containerRef.current;
+        if (coverEl) {
+            coverEl.style.viewTransitionName = 'notebook-paper';
         }
-        onClick();
+        Promise.resolve(onClick()).finally(() => {
+            if (coverEl) {
+                coverEl.style.viewTransitionName = '';
+            }
+        });
     };
 
     return (
