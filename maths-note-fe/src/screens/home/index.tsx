@@ -1102,7 +1102,7 @@ export default function Home() {
         markCanvasClean();
     }, [activeCanvasId, clearHistory, resetCanvas, setResults, setDictOfVars, markCanvasClean]);
 
-    const showExamples = isCanvasEmpty && !canUndo && !canRedo && results.length === 0 && !isFocusMode;
+    const showExamples = isCanvasEmpty && !canUndo && !canRedo && results.length === 0 && !isFocusMode && !showHydrationLoader;
 
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
@@ -1237,7 +1237,7 @@ export default function Home() {
 
     return (
         <div className="fixed inset-0 w-full h-full overflow-hidden select-none canvas-stage-enter">
-            {showHydrationLoader && (
+            {showHydrationLoader && isCanvasEmpty && (
                 <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center transition-opacity duration-200">
                     <SolveIQLoader />
                 </div>
