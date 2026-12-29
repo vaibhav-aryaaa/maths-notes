@@ -425,19 +425,15 @@ export default function Home() {
     }, [activeTextEdit, elementsRef, saveState, setIsCanvasEmpty, setActiveTextEdit, redrawViewCanvas]);
 
     const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-        console.log("handleMouseDown called, activeTool:", activeTool);
         if (activeTool === 'text') {
             e.preventDefault();
             const rect = canvasRef.current?.getBoundingClientRect();
-            console.log("canvas rect:", rect);
             if (rect) {
                 const screenX = e.clientX - rect.left;
                 const screenY = e.clientY - rect.top;
                 const worldPos = getWordCoords(screenX, screenY);
-                console.log("screen coords:", { screenX, screenY }, "worldPos:", worldPos);
                 
                 if (activeTextEdit) {
-                    console.log("committing existing text edit first");
                     commitTextEdit();
                 }
                 
@@ -450,7 +446,6 @@ export default function Home() {
                     color: color,
                     isNew: true
                 };
-                console.log("setting activeTextEdit to:", newEdit);
                 setActiveTextEdit(newEdit);
             }
             return;
@@ -459,20 +454,16 @@ export default function Home() {
     }, [activeTool, canvasRef, getWordCoords, activeTextEdit, commitTextEdit, strokeWidth, color, startDrawing, setActiveTextEdit, generateUUID]);
 
     const handleTouchStart = useCallback((e: React.TouchEvent<HTMLCanvasElement>) => {
-        console.log("handleTouchStart called, activeTool:", activeTool);
         if (activeTool === 'text') {
             e.preventDefault();
             const rect = canvasRef.current?.getBoundingClientRect();
-            console.log("canvas rect (touch):", rect);
             if (rect) {
                 const touch = e.touches[0];
                 const screenX = touch.clientX - rect.left;
                 const screenY = touch.clientY - rect.top;
                 const worldPos = getWordCoords(screenX, screenY);
-                console.log("screen coords (touch):", { screenX, screenY }, "worldPos:", worldPos);
                 
                 if (activeTextEdit) {
-                    console.log("committing existing text edit first (touch)");
                     commitTextEdit();
                 }
                 
@@ -485,7 +476,6 @@ export default function Home() {
                     color: color,
                     isNew: true
                 };
-                console.log("setting activeTextEdit (touch) to:", newEdit);
                 setActiveTextEdit(newEdit);
             }
             return;
