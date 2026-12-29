@@ -87,8 +87,8 @@ const InitialLibrarySplash = () => {
         if (status !== 'signedIn') return;
 
         hasShownInitialLibrarySplash = true;
-        const fadeTimer = window.setTimeout(() => setPhase('fading'), 1300);
-        const doneTimer = window.setTimeout(() => setPhase('done'), 1550);
+        const fadeTimer = window.setTimeout(() => setPhase('fading'), 3250);
+        const doneTimer = window.setTimeout(() => setPhase('done'), 3500);
         return () => {
             window.clearTimeout(fadeTimer);
             window.clearTimeout(doneTimer);
