@@ -21,7 +21,6 @@ import { HistorySidebar } from '@/components/HistorySidebar';
 import { AuthManager } from '@/components/AuthManager';
 import { CopilotPanel } from '@/components/CopilotPanel';
 import { GradientColorPicker } from '@/components/GradientColorPicker';
-import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
 import type { GeneratedResult, DictOfVars, ImageElement } from '@/types';
 
 import { EXAMPLE_PROBLEMS } from '@/data/exampleProblems';
@@ -608,31 +607,21 @@ export default function Home() {
         }
     };
 
-    const [showHydrationLoader, setShowHydrationLoader] = useState(false);
-
     useEffect(() => {
         let isMounted = true;
-        let delayTimer: number | null = null;
         if (routeCanvasId && authUser) {
             if (routeCanvasId === 'guest') {
                 navigate('/library', { replace: true });
                 return;
             }
-            delayTimer = window.setTimeout(() => {
-                if (isMounted) setShowHydrationLoader(true);
-            }, 120);
             fetchCanvasDetail(routeCanvasId).then(detail => {
                 if (isMounted && detail?.name) {
                     setCanvasTitle(detail.name);
                 }
-            }).catch(console.error).finally(() => {
-                if (delayTimer !== null) window.clearTimeout(delayTimer);
-                if (isMounted) setShowHydrationLoader(false);
-            });
+            }).catch(console.error);
         }
         return () => {
             isMounted = false;
-            if (delayTimer !== null) window.clearTimeout(delayTimer);
         };
     }, [routeCanvasId, authUser, navigate]);
 
@@ -1102,7 +1091,7 @@ export default function Home() {
         markCanvasClean();
     }, [activeCanvasId, clearHistory, resetCanvas, setResults, setDictOfVars, markCanvasClean]);
 
-    const showExamples = isCanvasEmpty && !canUndo && !canRedo && results.length === 0 && !isFocusMode && !showHydrationLoader;
+    const showExamples = isCanvasEmpty && !canUndo && !canRedo && results.length === 0 && !isFocusMode;
 
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
@@ -1236,12 +1225,10 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="fixed inset-0 w-full h-full overflow-hidden select-none canvas-stage-enter">
-            {showHydrationLoader && isCanvasEmpty && (
-                <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center transition-opacity duration-200">
-                    <SolveIQLoader />
-                </div>
-            )}
+        <div
+            className="fixed inset-0 w-full h-full overflow-hidden select-none canvas-stage-enter"
+            style={{ viewTransitionName: 'notebook-paper' }}
+        >
             {/* Left side collapsible Sidebar panel containing Memory and Solve History */}
             <HistorySidebar
                 isOpen={isSidebarOpen && !isFocusMode}

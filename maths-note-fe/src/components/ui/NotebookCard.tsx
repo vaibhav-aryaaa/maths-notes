@@ -81,13 +81,20 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
         },
     ];
 
+    const handleOpen = () => {
+        if (containerRef.current) {
+            containerRef.current.style.viewTransitionName = 'notebook-paper';
+        }
+        onClick();
+    };
+
     return (
         <div
-            onClick={onClick}
+            onClick={handleOpen}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
-                if (e.target === e.currentTarget && e.key === 'Enter') onClick();
+                if (e.target === e.currentTarget && e.key === 'Enter') handleOpen();
             }}
             className="group relative flex flex-col text-left cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-md)] transition-transform duration-150 active:scale-[0.985]"
         >
