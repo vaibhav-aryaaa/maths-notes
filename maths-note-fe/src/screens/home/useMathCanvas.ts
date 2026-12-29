@@ -2594,19 +2594,11 @@ export const useMathCanvas = (
 
 
     const insertImageFile = useCallback(async (file: File) => {
-        console.log("insertImageFile started. File properties:", {
-            name: file.name,
-            type: file.type,
-            size: file.size,
-            lastModified: file.lastModified
-        });
-
         let targetFile: Blob | File = file;
         const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || 
                        file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif');
 
         if (isHeic) {
-            console.log("HEIC image detected. Converting using heic2any...");
             try {
                 // Dynamically import heic2any to avoid bundling the massive 2MB WASM decoder in the main entry chunk
                 const heic2anyModule = await import('heic2any');
@@ -2622,11 +2614,6 @@ export const useMathCanvas = (
                 targetFile = new File([resultBlob], file.name.replace(/\.(heic|heif)$/i, '.jpg'), {
                     type: 'image/jpeg'
                 });
-                console.log("HEIC conversion successful. Converted file properties:", {
-                    name: (targetFile as File).name,
-                    type: targetFile.type,
-                    size: targetFile.size
-                });
             } catch (err) {
                 console.error("HEIC conversion failed:", err);
                 return;
@@ -2634,11 +2621,9 @@ export const useMathCanvas = (
         }
 
         const objectUrl = URL.createObjectURL(targetFile);
-        console.log("Created object URL:", objectUrl);
 
         const img = new Image();
         img.onload = () => {
-            console.log("img.onload fired successfully. Natural size:", img.width, "x", img.height);
             // Cap to max 600px on the longer side
             let w = img.width;
             let h = img.height;
@@ -2683,7 +2668,6 @@ export const useMathCanvas = (
             reader.onloadend = () => {
                 if (reader.result) {
                     imageEl.src = reader.result as string;
-                    console.log("FileReader background base64 conversion completed successfully. Length:", imageEl.src.length);
                 }
                 URL.revokeObjectURL(objectUrl);
             };

@@ -14,7 +14,7 @@ export default defineConfig({
       devOptions: {
         enabled: true
       },
-      includeAssets: ['favicon.png', 'favicon.svg', 'icons.svg', 'pwa-192.png', 'pwa-512.png', 'og-image.png'],
+      includeAssets: ['favicon.png', 'favicon.svg', 'pwa-192.png', 'pwa-512.png', 'og-image.png'],
       manifest: {
         name: 'SolveIQ — Draw & Solve',
         short_name: 'SolveIQ',
