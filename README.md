@@ -24,6 +24,14 @@ Unlike single-shot camera calculators (Photomath, Mathway) that treat math as a 
 
 ---
 
+## Screenshots
+
+| Landing | Library | Canvas & AI Solver |
+| :---: | :---: | :---: |
+| ![SolveIQ Landing](./assets/landing.png) | ![SolveIQ Library](./assets/library.png) | ![SolveIQ Canvas](./assets/demo.png) |
+
+---
+
 ## Key Features
 
 ### 📁 1. Notebooks & Organization
