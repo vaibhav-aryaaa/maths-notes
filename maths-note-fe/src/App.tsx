@@ -36,7 +36,7 @@ import Home from '@/screens/home';
 import Landing from '@/screens/landing';
 import { AuthManager } from '@/components/AuthManager';
 import { AuthProvider, useAuth } from '@/lib/AuthProvider';
-import { LibraryDataProvider } from '@/lib/LibraryDataContext';
+import { LibraryDataProvider, useLibraryData } from '@/lib/LibraryDataContext';
 
 const LibraryScreen = lazy(() => import('@/screens/library'));
 const ShareView = lazy(() => import('@/screens/share'));
@@ -54,16 +54,30 @@ const RouteFallback = () => (
 
 let hasShownInitialLibrarySplash = false;
 
+const SPLASH_MIN_MS = 400;
+const SPLASH_CAP_MS = 1200;
+const SPLASH_FADE_MS = 250;
+
+export function resetInitialLibrarySplashForTests(): void {
+    hasShownInitialLibrarySplash = false;
+}
+
 /**
- * On initial page load for signed-in users landing on `/` or `/library*`,
- * keeps the minimal glowing SolveIQ loader visible for ~1.3s while the
- * library hydrates underneath, then fades out smoothly.
+ * On initial cold page load on `/` or `/library*` (when no cached library snapshot exists),
+ * shows the minimal glowing SolveIQ loader until library data is ready (min 400 ms) or at
+ * most 1200 ms, then fades out over 250 ms. Skipped on reduced motion, cache hits, or
+ * signedOut / unverified auth states.
  */
-const InitialLibrarySplash = () => {
+export const InitialLibrarySplash = () => {
     const { status } = useAuth();
+    const { status: libraryStatus, hasCachedData } = useLibraryData();
     const location = useLocation();
+    const [mountedAt] = useState(() => Date.now());
     const [phase, setPhase] = useState<'active' | 'fading' | 'done'>(() => {
-        if (hasShownInitialLibrarySplash) return 'done';
+        if (hasShownInitialLibrarySplash || hasCachedData) {
+            hasShownInitialLibrarySplash = true;
+            return 'done';
+        }
         const prefersReducedMotion =
             typeof window !== 'undefined' &&
             typeof window.matchMedia === 'function' &&
@@ -79,21 +93,45 @@ const InitialLibrarySplash = () => {
 
     useEffect(() => {
         if (phase !== 'active') return;
-        if (!isEntryRoute || status === 'signedOut') {
+
+        // Dismiss immediately for non-entry routes, signedOut, or unverified auth
+        if (!isEntryRoute || (status !== 'loading' && status !== 'signedIn')) {
             hasShownInitialLibrarySplash = true;
             const id = window.setTimeout(() => setPhase('done'), 0);
             return () => window.clearTimeout(id);
         }
-        if (status !== 'signedIn') return;
 
-        hasShownInitialLibrarySplash = true;
-        const fadeTimer = window.setTimeout(() => setPhase('fading'), 3250);
-        const doneTimer = window.setTimeout(() => setPhase('done'), 3500);
+        const elapsed = Date.now() - mountedAt;
+        const remainingCap = Math.max(0, SPLASH_CAP_MS - elapsed);
+
+        // Hard cap so the splash can never get stuck
+        const capTimer = window.setTimeout(() => {
+            hasShownInitialLibrarySplash = true;
+            setPhase('fading');
+        }, remainingCap);
+
+        let readyTimer: number | null = null;
+        const isLibrarySettled =
+            libraryStatus === 'ready' || libraryStatus === 'error' || hasCachedData;
+        if (status === 'signedIn' && isLibrarySettled) {
+            const remainingMin = Math.max(0, SPLASH_MIN_MS - elapsed);
+            readyTimer = window.setTimeout(() => {
+                hasShownInitialLibrarySplash = true;
+                setPhase('fading');
+            }, Math.min(remainingMin, remainingCap));
+        }
+
         return () => {
-            window.clearTimeout(fadeTimer);
-            window.clearTimeout(doneTimer);
+            window.clearTimeout(capTimer);
+            if (readyTimer !== null) window.clearTimeout(readyTimer);
         };
-    }, [phase, status, isEntryRoute]);
+    }, [phase, status, libraryStatus, hasCachedData, isEntryRoute, mountedAt]);
+
+    useEffect(() => {
+        if (phase !== 'fading') return;
+        const doneTimer = window.setTimeout(() => setPhase('done'), SPLASH_FADE_MS);
+        return () => window.clearTimeout(doneTimer);
+    }, [phase]);
 
     if (phase === 'done' || !isEntryRoute) return null;
 

@@ -44,9 +44,13 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
         }
         setIsEnteringGuest(true);
         guestTimerRef.current = window.setTimeout(() => {
-            runViewTransition(() => {
-                onStartGuest?.();
-            });
+            try {
+                runViewTransition(() => {
+                    onStartGuest?.();
+                });
+            } catch {
+                setIsEnteringGuest(false);
+            }
         }, 200);
     };
 
@@ -55,16 +59,12 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
     };
 
     return (
-        <div
-            className={`relative w-full h-screen bg-[#fafaf9] dark:bg-stone-950 overflow-hidden flex flex-col items-center justify-between font-sans transition-all duration-200 ease-out ${
-                isEnteringGuest ? 'opacity-0 scale-[1.015]' : 'opacity-100 scale-100'
-            }`}
-        >
-            {isEnteringGuest && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-                    <SolveIQLoader />
-                </div>
-            )}
+        <>
+            <div
+                className={`relative w-full h-screen bg-[#fafaf9] dark:bg-stone-950 overflow-hidden flex flex-col items-center justify-between font-sans transition-all duration-200 ease-out ${
+                    isEnteringGuest ? 'opacity-0 scale-[1.015]' : 'opacity-100 scale-100'
+                }`}
+            >
             
             <div className="absolute top-0 left-0 w-full p-6 md:p-8 flex items-center justify-between z-50 pointer-events-none">
                 <div className="flex items-center gap-2 select-none">
@@ -184,5 +184,11 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
                 />
             </div>
         </div>
+            {isEnteringGuest && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+                    <SolveIQLoader />
+                </div>
+            )}
+        </>
     );
 }
