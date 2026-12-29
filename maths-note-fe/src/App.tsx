@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate, useParams, useLocation } from 'react-router-dom';
 import '@mantine/core/styles.css';
 import { MantineProvider, useMantineColorScheme, createTheme, type MantineColorsTuple } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
@@ -51,6 +51,63 @@ const RouteFallback = () => (
         <SolveIQLoader />
     </div>
 );
+
+let hasShownInitialLibrarySplash = false;
+
+/**
+ * On initial page load for signed-in users landing on `/` or `/library*`,
+ * keeps the minimal glowing SolveIQ loader visible for ~1.3s while the
+ * library hydrates underneath, then fades out smoothly.
+ */
+const InitialLibrarySplash = () => {
+    const { status } = useAuth();
+    const location = useLocation();
+    const [phase, setPhase] = useState<'active' | 'fading' | 'done'>(() => {
+        if (hasShownInitialLibrarySplash) return 'done';
+        const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReducedMotion) {
+            hasShownInitialLibrarySplash = true;
+            return 'done';
+        }
+        return 'active';
+    });
+
+    const isEntryRoute = location.pathname === '/' || location.pathname.startsWith('/library');
+
+    useEffect(() => {
+        if (phase !== 'active') return;
+        if (!isEntryRoute || status === 'signedOut') {
+            hasShownInitialLibrarySplash = true;
+            const id = window.setTimeout(() => setPhase('done'), 0);
+            return () => window.clearTimeout(id);
+        }
+        if (status !== 'signedIn') return;
+
+        hasShownInitialLibrarySplash = true;
+        const fadeTimer = window.setTimeout(() => setPhase('fading'), 1300);
+        const doneTimer = window.setTimeout(() => setPhase('done'), 1550);
+        return () => {
+            window.clearTimeout(fadeTimer);
+            window.clearTimeout(doneTimer);
+        };
+    }, [phase, status, isEntryRoute]);
+
+    if (phase === 'done' || !isEntryRoute) return null;
+
+    return (
+        <div
+            aria-hidden="true"
+            className={`fixed inset-0 z-[200] flex items-center justify-center bg-[var(--lib-bg-page)] transition-opacity duration-250 ease-out ${
+                phase === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+        >
+            <SolveIQLoader />
+        </div>
+    );
+};
 
 const ThemeSync = ({ children }: { children: React.ReactNode }) => {
     const { colorScheme } = useMantineColorScheme();
@@ -149,6 +206,7 @@ const App = () => {
                 <AuthProvider>
                     <LibraryDataProvider>
                         <BrowserRouter>
+                            <InitialLibrarySplash />
                             <Suspense fallback={<RouteFallback />}>
                                 <Routes>
                                     <Route path="/" element={<ErrorBoundary name="Home Screen"><AppContent /></ErrorBoundary>} />

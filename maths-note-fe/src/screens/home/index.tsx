@@ -21,6 +21,7 @@ import { HistorySidebar } from '@/components/HistorySidebar';
 import { AuthManager } from '@/components/AuthManager';
 import { CopilotPanel } from '@/components/CopilotPanel';
 import { GradientColorPicker } from '@/components/GradientColorPicker';
+import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
 import type { GeneratedResult, DictOfVars, ImageElement } from '@/types';
 
 import { EXAMPLE_PROBLEMS } from '@/data/exampleProblems';
@@ -607,21 +608,31 @@ export default function Home() {
         }
     };
 
+    const [showHydrationLoader, setShowHydrationLoader] = useState(false);
+
     useEffect(() => {
         let isMounted = true;
+        let delayTimer: number | null = null;
         if (routeCanvasId && authUser) {
             if (routeCanvasId === 'guest') {
                 navigate('/library', { replace: true });
                 return;
             }
+            delayTimer = window.setTimeout(() => {
+                if (isMounted) setShowHydrationLoader(true);
+            }, 120);
             fetchCanvasDetail(routeCanvasId).then(detail => {
                 if (isMounted && detail?.name) {
                     setCanvasTitle(detail.name);
                 }
-            }).catch(console.error);
+            }).catch(console.error).finally(() => {
+                if (delayTimer !== null) window.clearTimeout(delayTimer);
+                if (isMounted) setShowHydrationLoader(false);
+            });
         }
         return () => {
             isMounted = false;
+            if (delayTimer !== null) window.clearTimeout(delayTimer);
         };
     }, [routeCanvasId, authUser, navigate]);
 
@@ -1225,7 +1236,12 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="fixed inset-0 w-full h-full overflow-hidden select-none">
+        <div className="fixed inset-0 w-full h-full overflow-hidden select-none canvas-stage-enter">
+            {showHydrationLoader && (
+                <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center transition-opacity duration-200">
+                    <SolveIQLoader />
+                </div>
+            )}
             {/* Left side collapsible Sidebar panel containing Memory and Solve History */}
             <HistorySidebar
                 isOpen={isSidebarOpen && !isFocusMode}
@@ -1241,7 +1257,7 @@ export default function Home() {
             />
 
             {/* Cloud Sync / Authentication Manager (Top-Right) */}
-            <div className="absolute z-controls top-[calc(1.25rem+env(safe-area-inset-top))] right-[calc(1.25rem+env(safe-area-inset-right))]">
+            <div className="canvas-controls-enter absolute z-controls top-[calc(1.25rem+env(safe-area-inset-top))] right-[calc(1.25rem+env(safe-area-inset-right))]">
                 <AuthManager
                     user={user}
                     clearHistory={clearHistory}
@@ -1253,7 +1269,7 @@ export default function Home() {
             </div>
 
             {/* Sidebar Toggle, Logo & Library Navigation (Top-Left) */}
-            <div className={`absolute z-controls top-[calc(1.25rem+env(safe-area-inset-top))] left-[calc(1.25rem+env(safe-area-inset-left))] flex items-center gap-2 pointer-events-auto transition-opacity duration-300 ${isFocusMode ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+            <div className={`canvas-controls-enter absolute z-controls top-[calc(1.25rem+env(safe-area-inset-top))] left-[calc(1.25rem+env(safe-area-inset-left))] flex items-center gap-2 pointer-events-auto transition-opacity duration-300 ${isFocusMode ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
                 <button
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                     className={`bg-white dark:bg-[#1e1e1e] hover:bg-slate-50 dark:hover:bg-[#2e2e2e] text-stone-700 dark:text-white border border-stone-200 dark:border-[#333] transition-all shadow-lg p-2.5 h-10 w-10 rounded-lg flex items-center justify-center cursor-pointer ${isSidebarOpen ? 'bg-slate-100 dark:bg-[#333] border-stone-300 dark:border-white/20' : ''}`}

@@ -89,7 +89,7 @@ export const NotebookCard: React.FC<NotebookCardProps> = ({
             onKeyDown={(e) => {
                 if (e.target === e.currentTarget && e.key === 'Enter') onClick();
             }}
-            className="group relative flex flex-col text-left cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-md)]"
+            className="group relative flex flex-col text-left cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded-[var(--lib-radius-md)] transition-transform duration-150 active:scale-[0.985]"
         >
             {/* Cover Surface (Frameless GoodNotes style on paper background) */}
             <div

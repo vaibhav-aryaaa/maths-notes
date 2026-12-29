@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMantineColorScheme } from '@mantine/core';
 import { LogIn } from 'lucide-react';
 import CursorGrid from '@/components/CursorGrid';
 import TextLoop from '@/components/TextLoop';
+import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
+import { runViewTransition } from '@/lib/viewTransition';
 
 interface LandingProps {
     onStartGuest?: () => void;
@@ -14,6 +16,8 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
     const gridColor = colorScheme === 'dark' ? '#ffffff' : '#1c1917';
     const loopRibbonColor = colorScheme === 'dark' ? '#1c1917' : '#f5f5f4';
     const loopTextColor = colorScheme === 'dark' ? '#ffffff' : '#1c1917';
+    const [isEnteringGuest, setIsEnteringGuest] = useState(false);
+    const guestTimerRef = useRef<number | null>(null);
 
     // Fire-and-forget wake-up ping to unauthenticated root health route (GET /)
     useEffect(() => {
@@ -21,10 +25,29 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
         fetch(`${apiHost}/`, { method: 'GET' }).catch(() => {
             // Silent ignore: wake-up ping must never block or surface errors on Landing
         });
+        return () => {
+            if (guestTimerRef.current !== null) {
+                window.clearTimeout(guestTimerRef.current);
+            }
+        };
     }, []);
 
     const handleStartGuest = () => {
-        onStartGuest?.();
+        if (isEnteringGuest) return;
+        const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReducedMotion) {
+            onStartGuest?.();
+            return;
+        }
+        setIsEnteringGuest(true);
+        guestTimerRef.current = window.setTimeout(() => {
+            runViewTransition(() => {
+                onStartGuest?.();
+            });
+        }, 200);
     };
 
     const handleSignIn = () => {
@@ -32,7 +55,16 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
     };
 
     return (
-        <div className="relative w-full h-screen bg-[#fafaf9] dark:bg-stone-950 overflow-hidden flex flex-col items-center justify-between font-sans transition-colors duration-300">
+        <div
+            className={`relative w-full h-screen bg-[#fafaf9] dark:bg-stone-950 overflow-hidden flex flex-col items-center justify-between font-sans transition-all duration-200 ease-out ${
+                isEnteringGuest ? 'opacity-0 scale-[1.015]' : 'opacity-100 scale-100'
+            }`}
+        >
+            {isEnteringGuest && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+                    <SolveIQLoader />
+                </div>
+            )}
             
             <div className="absolute top-0 left-0 w-full p-6 md:p-8 flex items-center justify-between z-50 pointer-events-none">
                 <div className="flex items-center gap-2 select-none">

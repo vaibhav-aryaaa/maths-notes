@@ -23,6 +23,7 @@ import {
     type CanvasMetadata,
 } from '@/lib/canvasesApi';
 import { useLibraryData } from '@/lib/LibraryDataContext';
+import { runViewTransition } from '@/lib/viewTransition';
 import { useSolveHistory } from '@/hooks/useSolveHistory';
 import { useAuth } from '@/lib/AuthProvider';
 import { formatRelativeTime, formatFullDate } from '@/lib/dateUtils';
@@ -245,7 +246,7 @@ export default function LibraryScreen() {
             });
             setCreateCanvasModalOpen(false);
             setNewCanvasName('');
-            navigate(`/canvas/${newCanvas.id}`);
+            runViewTransition(() => navigate(`/canvas/${newCanvas.id}`));
         } catch (err: any) {
             const isLimit = err?.response?.status === 409;
             const detail =
@@ -877,7 +878,7 @@ export default function LibraryScreen() {
                                                     }
                                                     isFavorite={Boolean(canvas.is_favorite)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
-                                                    onClick={() => navigate(`/canvas/${canvas.id}`)}
+                                                    onClick={() => runViewTransition(() => navigate(`/canvas/${canvas.id}`))}
                                                     onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
                                                     onMove={() => setMovingCanvas(canvas)}
                                                     onDelete={() => handleDeleteCanvas(canvas)}
@@ -911,7 +912,7 @@ export default function LibraryScreen() {
                                                     thumbnailVersion={canvas.thumbnail_version || canvas.content_updated_at || canvas.updated_at}
                                                     isFavorite={Boolean(canvas.is_favorite)}
                                                     onToggleFavorite={() => toggleFavorite(canvas.id)}
-                                                    onClick={() => navigate(`/canvas/${canvas.id}`)}
+                                                    onClick={() => runViewTransition(() => navigate(`/canvas/${canvas.id}`))}
                                                     onRename={(newName) => handleRenameCanvas(canvas.id, newName)}
                                                     onMove={() => setMovingCanvas(canvas)}
                                                     onDelete={() => handleDeleteCanvas(canvas)}
