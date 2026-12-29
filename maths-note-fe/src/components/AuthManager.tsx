@@ -3,6 +3,7 @@ import { Modal, TextInput, PasswordInput, Button, Text, Group, Stack, Alert, Loa
 import { supabase } from '@/lib/supabase';
 import { notifications } from '@mantine/notifications';
 import { LogOut, Trash2, Cloud, Mail, Lock, User as UserIcon, X, LogIn } from 'lucide-react';
+import { Wordmark } from '@/components/ui/Wordmark';
 
 import type { User } from '@supabase/supabase-js';
 
@@ -394,9 +395,7 @@ export function AuthManager({
                             {/* App Logo & Custom Centered Header */}
                             <div className="flex flex-col items-center select-none mt-1">
                                 <div className="flex items-center gap-1.5 mb-2 select-none justify-center">
-                                    <span className="text-2xl font-black tracking-tight font-sans">
-                                        solve<span className="text-stone-900 dark:text-white">IQ</span>
-                                    </span>
+                                    <Wordmark size="xl" />
                                 </div>
                                 <Text className="text-xl font-bold font-sans text-stone-900 dark:text-white tracking-tight text-center">
                                     {isSignUp ? 'Sign up to continue' : 'Sign in to continue'}

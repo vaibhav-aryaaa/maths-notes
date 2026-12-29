@@ -3,6 +3,7 @@ import { Trash2, BookOpen, Layers } from 'lucide-react';
 import type { DictOfVars } from '@/types';
 import type { HistoryEntry } from '@/hooks/useSolveHistory';
 import { ErrorBoundary } from './ErrorBoundary';
+import { Wordmark } from '@/components/ui/Wordmark';
 
 interface HistorySidebarProps {
     isOpen: boolean;
@@ -46,9 +47,7 @@ function HistorySidebarInner({
         <>
             {/* Logo Branding */}
             <div className="flex items-center gap-2 mb-3 pb-2 border-b border-stone-200 dark:border-white/10 shrink-0 h-10 select-none">
-                <span className="text-xl font-extrabold tracking-tight font-sans">
-                    solve<span className="text-stone-900 dark:text-white">IQ</span>
-                </span>
+                <Wordmark size="lg" />
                 <span className="text-[10px] uppercase font-bold tracking-widest text-stone-400 dark:text-stone-500 bg-stone-100 dark:bg-stone-900/50 px-2 py-0.5 rounded-md border border-stone-200/50 dark:border-stone-800/40">
                     History
                 </span>

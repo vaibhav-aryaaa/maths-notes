@@ -22,6 +22,7 @@ import { HistorySidebar } from '@/components/HistorySidebar';
 import { AuthManager } from '@/components/AuthManager';
 import { CopilotPanel } from '@/components/CopilotPanel';
 import { GradientColorPicker } from '@/components/GradientColorPicker';
+import { Wordmark } from '@/components/ui/Wordmark';
 import type { GeneratedResult, DictOfVars, ImageElement } from '@/types';
 
 import { EXAMPLE_PROBLEMS } from '@/data/exampleProblems';
@@ -862,7 +863,7 @@ export default function Home() {
                     message: copied 
                         ? 'Shareable link has been copied to your clipboard.'
                         : `Shareable link (copy manually): ${shareUrl}`,
-                    color: 'teal',
+                    color: 'amber',
                     autoClose: copied ? 4000 : 12000
                 });
             } else {
@@ -1272,9 +1273,9 @@ export default function Home() {
                     <div className="flex items-center gap-2 bg-white/90 dark:bg-black/80 backdrop-blur-md px-3.5 h-10 border border-stone-200 dark:border-[#333] rounded-xl shadow-lg animate-in fade-in slide-in-from-left-4 duration-300">
                         <span 
                             onClick={() => (user ? void runViewTransition(() => navigate('/library')) : undefined)}
-                            className={`text-sm font-extrabold tracking-tight font-sans select-none ${user ? 'cursor-pointer hover:opacity-80' : ''}`}
+                            className={user ? 'cursor-pointer hover:opacity-80' : ''}
                         >
-                            solve<span className="text-stone-900 dark:text-white">IQ</span>
+                            <Wordmark size="sm" />
                         </span>
                         {routeCanvasId && (
                             <>
@@ -1290,7 +1291,7 @@ export default function Home() {
                                             if (e.key === 'Escape') setIsEditingTitle(false);
                                         }}
                                         autoFocus
-                                        className="bg-transparent text-xs font-bold text-stone-900 dark:text-white border-b border-teal-500 outline-none w-28 px-1 font-sans"
+                                        className="bg-transparent text-xs font-bold text-stone-900 dark:text-white border-b border-[var(--lib-accent)] outline-none w-28 px-1 font-sans"
                                     />
                                 ) : (
                                     <span 
@@ -1298,7 +1299,7 @@ export default function Home() {
                                             setTempTitle(canvasTitle);
                                             setIsEditingTitle(true);
                                         }}
-                                        className="text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-teal-600 dark:hover:text-teal-400 cursor-pointer max-w-[140px] truncate select-none font-sans"
+                                        className="text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-[var(--lib-accent)] cursor-pointer max-w-[140px] truncate select-none font-sans"
                                         title="Click to rename notebook"
                                     >
                                         {canvasTitle}
@@ -1312,7 +1313,7 @@ export default function Home() {
                 {user && (
                     <button
                         onClick={() => void runViewTransition(() => navigate('/library'))}
-                        className="bg-white/90 dark:bg-black/80 hover:bg-slate-50 dark:hover:bg-[#1e1e1e] text-stone-700 dark:text-stone-300 hover:text-teal-600 dark:hover:text-teal-400 border border-stone-200 dark:border-[#333] transition-all shadow-lg px-3 h-10 rounded-xl flex items-center gap-1.5 font-bold text-xs cursor-pointer"
+                        className="bg-white/90 dark:bg-black/80 hover:bg-slate-50 dark:hover:bg-[#1e1e1e] text-stone-700 dark:text-stone-300 hover:text-[var(--lib-accent)] border border-stone-200 dark:border-[#333] transition-all shadow-lg px-3 h-10 rounded-xl flex items-center gap-1.5 font-bold text-xs cursor-pointer"
                         title="Open Library"
                     >
                         <BookOpen size={15} />

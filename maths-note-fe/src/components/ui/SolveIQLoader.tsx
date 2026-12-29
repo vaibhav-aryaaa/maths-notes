@@ -1,4 +1,5 @@
 import React from 'react';
+import { Wordmark } from './Wordmark';
 
 interface SolveIQLoaderProps {
     className?: string;
@@ -13,9 +14,9 @@ export const SolveIQLoader: React.FC<SolveIQLoaderProps> = ({ className = '' }) 
             role="status"
             aria-label="Loading"
             data-testid="solveiq-loader"
-            className={`solveiq-text-loader bg-transparent select-none text-lg font-semibold tracking-tight text-stone-800 dark:text-stone-200 ${className}`.trim()}
+            className={`solveiq-text-loader bg-transparent select-none ${className}`.trim()}
         >
-            Solve<span className="text-amber-600 dark:text-amber-400">IQ</span>
+            <Wordmark size="md" />
         </span>
     );
 };

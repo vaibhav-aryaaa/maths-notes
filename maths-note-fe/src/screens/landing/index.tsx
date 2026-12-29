@@ -4,6 +4,7 @@ import { LogIn } from 'lucide-react';
 import CursorGrid from '@/components/CursorGrid';
 import TextLoop from '@/components/TextLoop';
 import { SolveIQLoader } from '@/components/ui/SolveIQLoader';
+import { Wordmark } from '@/components/ui/Wordmark';
 import { runViewTransition } from '@/lib/viewTransition';
 
 interface LandingProps {
@@ -68,15 +69,13 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
             
             <div className="absolute top-0 left-0 w-full p-6 md:p-8 flex items-center justify-between z-50 pointer-events-none">
                 <div className="flex items-center gap-2 select-none">
-                    <span className="text-xl md:text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-                        solve<span className="text-stone-900 dark:text-white">IQ</span>
-                    </span>
+                    <Wordmark size="lg" />
                 </div>
                 <div className="pointer-events-auto flex items-center gap-2.5">
                     <button 
                         onClick={handleSignIn}
                         className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-850 text-stone-700 dark:text-stone-300 shadow-sm transition-all text-xs sm:text-sm font-semibold cursor-pointer"
-                        aria-label="Sign in to your solveIQ account"
+                        aria-label="Sign in to your SolveIQ account"
                     >
                         <LogIn size={14} className="text-stone-700 dark:text-stone-300" />
                         <span>Sign In</span>
@@ -86,12 +85,12 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-850 text-stone-700 dark:text-stone-300 shadow-sm transition-all text-xs sm:text-sm font-semibold"
-                        aria-label="Open solveIQ source code repository on GitHub"
+                        aria-label="Open SolveIQ source code repository on GitHub"
                     >
                         <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" className="text-stone-750 dark:text-stone-300">
                             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
                         </svg>
-                        <span>solveIQ on GitHub</span>
+                        <span>SolveIQ on GitHub</span>
                     </a>
                 </div>
             </div>
@@ -145,7 +144,7 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
                         onClick={handleStartGuest}
                         className="group relative w-full sm:w-auto px-7 py-3.5 bg-stone-950 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-950 font-bold tracking-wide rounded-2xl shadow-md transition-all duration-300 transform hover:scale-[1.02] active:scale-95 border border-stone-850 dark:border-stone-200 flex items-center justify-center gap-2 text-base pointer-events-auto animate-fade-in-up cursor-pointer"
                         style={{ animationDelay: '450ms' }}
-                        aria-label="Try solveIQ whiteboard math canvas as guest"
+                        aria-label="Try SolveIQ whiteboard math canvas as guest"
                     >
                         <span>Try as Guest</span>
                         <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -157,7 +156,7 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
                         onClick={handleSignIn}
                         className="group relative w-full sm:w-auto px-6 py-3.5 bg-white/80 dark:bg-stone-900/80 hover:bg-white dark:hover:bg-stone-850 text-stone-800 dark:text-stone-200 font-bold tracking-wide rounded-2xl shadow-sm transition-all duration-300 transform hover:scale-[1.02] active:scale-95 border border-stone-300/80 dark:border-stone-700/80 backdrop-blur-sm flex items-center justify-center gap-2 text-base pointer-events-auto animate-fade-in-up cursor-pointer"
                         style={{ animationDelay: '500ms' }}
-                        aria-label="Sign in or register an account on solveIQ"
+                        aria-label="Sign in or register an account on SolveIQ"
                     >
                         <span>Sign In / Sign Up</span>
                     </button>

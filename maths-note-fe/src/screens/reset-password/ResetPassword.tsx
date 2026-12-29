@@ -78,7 +78,7 @@ export default function ResetPassword() {
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
                                 classNames={{
-                                    input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-teal-500 h-10 px-3",
+                                    input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-[var(--lib-accent)] h-10 px-3",
                                     label: "text-stone-700 dark:text-stone-300 text-xs font-bold mb-1"
                                 }}
                             />
@@ -95,14 +95,14 @@ export default function ResetPassword() {
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 required
                                 classNames={{
-                                    input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-teal-500 h-10 px-3",
+                                    input: "bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-white border border-stone-200 dark:border-stone-850 rounded-xl focus:border-[var(--lib-accent)] h-10 px-3",
                                     label: "text-stone-700 dark:text-stone-300 text-xs font-bold mb-1"
                                 }}
                             />
 
                             <Button 
                                 type="submit" 
-                                className="bg-teal-600 hover:bg-teal-700 text-white font-bold h-10 mt-3 rounded-xl border-none w-full"
+                                className="bg-[var(--lib-accent)] hover:bg-[var(--lib-accent-hover)] text-[var(--lib-on-accent)] font-bold h-10 mt-3 rounded-xl border-none w-full"
                             >
                                 Update Password
                             </Button>

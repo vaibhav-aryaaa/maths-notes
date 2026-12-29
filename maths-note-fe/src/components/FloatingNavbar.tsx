@@ -18,6 +18,7 @@ import {
     Clock
 } from 'lucide-react';
 import { Menu, Tooltip } from '@mantine/core';
+import { Wordmark } from '@/components/ui/Wordmark';
 import { AuthManager } from '@/components/AuthManager';
 import type { User } from '@supabase/supabase-js';
 import type { Folder } from '@/lib/canvasesApi';
@@ -83,9 +84,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                 {/* Left Section: Logo & Library Dropdown */}
                 <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                     <Link to="/" className="group flex items-center select-none text-decoration-none pl-1 sm:pl-2">
-                        <span className="text-lg sm:text-xl font-black tracking-tight text-stone-900 dark:text-white group-hover:opacity-90 transition-opacity">
-                            solve<span className="text-[var(--lib-accent)]">IQ</span>
-                        </span>
+                        <Wordmark size="md" className="group-hover:opacity-90 transition-opacity" />
                     </Link>
 
                     {/* Library Dropdown / Breadcrumbs */}
