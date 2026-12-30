@@ -164,7 +164,7 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
             </div>
 
             {/* Scrolling Banner Tape (naturally flows at the bottom, padded off the lower viewport edge) */}
-            <div className="w-full h-12 mb-6 pointer-events-auto z-10 shrink-0">
+            <div className="w-full h-12 mb-2 pointer-events-auto z-10 shrink-0">
                 <TextLoop
                     text="SolveIQ ✦ Step-by-Step Reasoning ✦ Infinite Canvas ✦ Vector Strokes ✦ Interactive Whiteboard ✦ AI Solver"
                     shape="line"
@@ -182,6 +182,16 @@ export default function Landing({ onStartGuest, onSignIn }: LandingProps) {
                     pauseOnHover={true}
                 />
             </div>
+
+            <footer className="relative z-10 mb-3 flex items-center gap-4 text-[11px] font-medium text-stone-500 dark:text-stone-400 pointer-events-auto">
+                <a href="/privacy" className="hover:text-stone-900 dark:hover:text-stone-200 hover:underline transition-colors">
+                    Privacy Policy
+                </a>
+                <span aria-hidden="true">·</span>
+                <a href="/terms" className="hover:text-stone-900 dark:hover:text-stone-200 hover:underline transition-colors">
+                    Terms of Service
+                </a>
+            </footer>
         </div>
             {isEnteringGuest && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">

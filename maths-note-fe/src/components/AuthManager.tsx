@@ -1,11 +1,56 @@
-import React, { useState } from 'react';
-import { Modal, TextInput, PasswordInput, Button, Text, Group, Stack, Alert, LoadingOverlay, Menu } from '@mantine/core';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, TextInput, PasswordInput, Button, Text, Group, Stack, Alert, LoadingOverlay, Menu, useMantineColorScheme } from '@mantine/core';
 import { supabase } from '@/lib/supabase';
 import { notifications } from '@mantine/notifications';
-import { LogOut, Trash2, Cloud, Mail, Lock, User as UserIcon, X, LogIn } from 'lucide-react';
+import { LogOut, Trash2, Cloud, Mail, Lock, User as UserIcon, X, LogIn, Shield, FileText } from 'lucide-react';
 import { Wordmark } from '@/components/ui/Wordmark';
 
 import type { User } from '@supabase/supabase-js';
+
+const GOOGLE_CLIENT_ID =
+    import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+    '234566954158-u1glq24eq2mfg3i59pi8qvtmcrv91kim.apps.googleusercontent.com';
+
+interface GoogleCredentialResponse {
+    credential: string;
+}
+
+declare global {
+    interface Window {
+        google?: {
+            accounts?: {
+                id?: {
+                    initialize: (config: {
+                        client_id: string;
+                        nonce?: string;
+                        callback: (response: GoogleCredentialResponse) => void;
+                    }) => void;
+                    renderButton: (
+                        parent: HTMLElement,
+                        options: {
+                            theme?: 'outline' | 'filled_blue' | 'filled_black';
+                            size?: 'large' | 'medium' | 'small';
+                            width?: number;
+                            text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+                            shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+                        }
+                    ) => void;
+                };
+            };
+        };
+    }
+}
+
+async function generateGoogleNonce(): Promise<{ nonce: string; hashedNonce: string }> {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+    const hashedNonce = Array.from(new Uint8Array(hashBuffer), (b) =>
+        b.toString(16).padStart(2, '0')
+    ).join('');
+    return { nonce, hashedNonce };
+}
 
 interface AuthManagerProps {
     user?: User | null;
@@ -55,6 +100,85 @@ export function AuthManager({
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [confirmPurge, setConfirmPurge] = useState(false);
+
+    const { colorScheme } = useMantineColorScheme();
+    const googleBtnRef = useRef<HTMLDivElement | null>(null);
+    const [gsiReady, setGsiReady] = useState(() => Boolean(window.google?.accounts?.id));
+    const onOpenedChangeRef = useRef(onOpenedChange);
+    useEffect(() => {
+        onOpenedChangeRef.current = onOpenedChange;
+    }, [onOpenedChange]);
+
+    useEffect(() => {
+        if (!supabase || user || !opened || isForgotPassword) return;
+        let cancelled = false;
+
+        const renderGoogleButton = async () => {
+            const gsi = window.google?.accounts?.id;
+            const container = googleBtnRef.current;
+            if (!gsi || !container || cancelled) return;
+
+            setGsiReady(true);
+            const { nonce, hashedNonce } = await generateGoogleNonce();
+            if (cancelled || !googleBtnRef.current) return;
+
+            gsi.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                nonce: hashedNonce,
+                callback: async (response: GoogleCredentialResponse) => {
+                    setLoading(true);
+                    setErrorMsg(null);
+                    try {
+                        const { error } = await supabase!.auth.signInWithIdToken({
+                            provider: 'google',
+                            token: response.credential,
+                            nonce,
+                        });
+                        if (error) throw error;
+                        notifications.show({
+                            title: 'Signed In Successfully',
+                            message: 'Welcome back! Your history is now synced.',
+                            color: 'amber',
+                        });
+                        onOpenedChangeRef.current?.(false);
+                        if (!isControlled) setInternalOpened(false);
+                    } catch (err: any) {
+                        setErrorMsg(err?.message || 'Google sign-in failed.');
+                    } finally {
+                        setLoading(false);
+                    }
+                },
+            });
+
+            googleBtnRef.current.innerHTML = '';
+            gsi.renderButton(googleBtnRef.current, {
+                theme: colorScheme === 'dark' ? 'filled_black' : 'outline',
+                size: 'large',
+                text: 'continue_with',
+                shape: 'rectangular',
+                width: 320,
+            });
+        };
+
+        if (window.google?.accounts?.id) {
+            void renderGoogleButton();
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        const interval = window.setInterval(() => {
+            if (window.google?.accounts?.id) {
+                window.clearInterval(interval);
+                void renderGoogleButton();
+            }
+        }, 150);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+        };
+    }, [user, opened, isForgotPassword, colorScheme, isControlled]);
 
     // If Supabase is not configured, don't show the auth controls
     if (!supabase) {
@@ -324,6 +448,15 @@ export function AuthManager({
                                     Warning: This will permanently wipe all your synced cloud history rows and sign you out.
                                 </Text>
                             )}
+                            <div className="flex items-center justify-center gap-3 pt-1 text-[11px] font-medium text-[var(--lib-text-secondary)]">
+                                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                    Privacy Policy
+                                </a>
+                                <span aria-hidden="true">·</span>
+                                <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                    Terms of Service
+                                </a>
+                            </div>
                         </Stack>
                     ) : isForgotPassword ? (
                         /* Forgot Password View */
@@ -486,17 +619,20 @@ export function AuthManager({
                                 <div className="flex-grow border-t border-stone-200/80 dark:border-stone-800/40"></div>
                             </div>
 
-                            {/* Google OAuth Button - Horizontal Bar Style */}
-                            <Button 
-                                type="button"
-                                onClick={handleGoogleSignIn}
-                                variant="outline"
-                                color="gray"
-                                className="border-stone-200 dark:border-stone-800 text-stone-750 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-850/40 rounded-xl h-10 font-bold w-full transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                                leftSection={<GoogleIcon className="w-4 h-4" />}
-                            >
-                                Continue with Google
-                            </Button>
+                            {/* Google Identity Services Button (falls back to OAuth button if GSI hasn't loaded) */}
+                            <div ref={googleBtnRef} className={gsiReady ? 'w-full flex justify-center min-h-[40px]' : 'hidden'} />
+                            {!gsiReady && (
+                                <Button
+                                    type="button"
+                                    onClick={handleGoogleSignIn}
+                                    variant="outline"
+                                    color="gray"
+                                    className="border-stone-200 dark:border-stone-800 text-stone-750 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-850/40 rounded-xl h-10 font-bold w-full transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                    leftSection={<GoogleIcon className="w-4 h-4" />}
+                                >
+                                    Continue with Google
+                                </Button>
+                            )}
 
                             {/* Switch mode footer link */}
                             <Text 
@@ -627,6 +763,28 @@ export function AuthManager({
                             className="hover:bg-stone-100 dark:hover:bg-white/5 text-xs text-stone-700 dark:text-white rounded-lg transition-colors p-2 font-sans"
                         >
                             Sign Out
+                        </Menu.Item>
+
+                        <Menu.Item
+                            component="a"
+                            href="/privacy"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            leftSection={<Shield size={14} className="text-[var(--lib-text-secondary)]" />}
+                            className="hover:bg-stone-100 dark:hover:bg-white/5 text-xs text-stone-700 dark:text-white rounded-lg transition-colors p-2 font-sans"
+                        >
+                            Privacy Policy
+                        </Menu.Item>
+
+                        <Menu.Item
+                            component="a"
+                            href="/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            leftSection={<FileText size={14} className="text-[var(--lib-text-secondary)]" />}
+                            className="hover:bg-stone-100 dark:hover:bg-white/5 text-xs text-stone-700 dark:text-white rounded-lg transition-colors p-2 font-sans"
+                        >
+                            Terms of Service
                         </Menu.Item>
 
                         <Menu.Divider className="border-stone-100 dark:border-stone-800/60 my-1" />

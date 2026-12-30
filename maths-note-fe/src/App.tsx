@@ -41,6 +41,8 @@ import { LibraryDataProvider, useLibraryData } from '@/lib/LibraryDataContext';
 const LibraryScreen = lazy(() => import('@/screens/library'));
 const ShareView = lazy(() => import('@/screens/share'));
 const ResetPassword = lazy(() => import('@/screens/reset-password/ResetPassword'));
+const PrivacyPolicy = lazy(() => import('@/screens/legal/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('@/screens/legal/TermsOfService'));
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
@@ -256,6 +258,8 @@ const App = () => {
                                     <Route path="/library/folder/:folderId" element={<ErrorBoundary name="Library Folder Screen"><LibraryScreen /></ErrorBoundary>} />
                                     <Route path="/share/:shareId" element={<ErrorBoundary name="Share View"><ShareView /></ErrorBoundary>} />
                                     <Route path="/reset-password" element={<ErrorBoundary name="Reset Password"><ResetPassword /></ErrorBoundary>} />
+                                    <Route path="/privacy" element={<ErrorBoundary name="Privacy Policy"><PrivacyPolicy /></ErrorBoundary>} />
+                                    <Route path="/terms" element={<ErrorBoundary name="Terms of Service"><TermsOfService /></ErrorBoundary>} />
                                 </Routes>
                             </Suspense>
                         </BrowserRouter>
