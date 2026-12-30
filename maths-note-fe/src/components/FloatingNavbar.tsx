@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import {
     BookOpen,
     Folder as FolderIcon,
@@ -83,9 +82,20 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
             <div className="pointer-events-auto w-full rounded-full bg-white/80 dark:bg-[#121215]/80 backdrop-blur-2xl border border-black/[0.05] dark:border-white/[0.08] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-[0_16px_50px_-8px_rgba(0,0,0,0.6),0_1px_3px_rgba(255,255,255,0.04)] px-4 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-4 sm:gap-6 md:gap-8 transition-all">
                 {/* Left Section: Logo & Library Dropdown */}
                 <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <Link to="/" className="group flex items-center select-none text-decoration-none pl-1 sm:pl-2">
-                        <Wordmark size="md" className="group-hover:opacity-90 transition-opacity" />
-                    </Link>
+                    {currentView === 'library' ? (
+                        <div className="flex items-center select-none pl-1 sm:pl-2">
+                            <Wordmark size="md" />
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => onNavigateView('library')}
+                            className="group flex items-center select-none pl-1 sm:pl-2 bg-transparent border-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent-ring)] rounded-lg"
+                            aria-label="Back to Library"
+                        >
+                            <Wordmark size="md" className="group-hover:opacity-90 transition-opacity" />
+                        </button>
+                    )}
 
                     {/* Library Dropdown / Breadcrumbs */}
                     <Menu position="bottom-start" shadow="lg" radius="md">

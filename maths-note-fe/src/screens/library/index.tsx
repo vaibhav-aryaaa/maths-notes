@@ -494,7 +494,7 @@ export default function LibraryScreen() {
             />
 
             {/* Main Library Container */}
-            <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-8 flex flex-col gap-6 pt-5">
+            <main key={location.pathname} className="lib-view-enter flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-8 flex flex-col gap-6 pt-5">
                 {/* Trash Header */}
                 {currentView === 'trash' && (
                     <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
@@ -665,7 +665,7 @@ export default function LibraryScreen() {
                                                                     if (value === '__open_folder__' || value === '__new_note__') {
                                                                         navigate(`/library/folder/${folder.id}`);
                                                                     } else {
-                                                                        navigate(`/canvas/${value}`);
+                                                                        void runViewTransition(() => navigate(`/canvas/${value}`));
                                                                     }
                                                                 }}
                                                                 folderColor={colorScheme === 'dark' ? '#1c1c1f' : '#e7e5e4'}
