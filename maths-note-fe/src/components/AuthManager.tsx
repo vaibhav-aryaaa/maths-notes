@@ -103,7 +103,7 @@ export function AuthManager({
 
     const { colorScheme } = useMantineColorScheme();
     const googleBtnRef = useRef<HTMLDivElement | null>(null);
-    const [gsiReady, setGsiReady] = useState(() => Boolean(window.google?.accounts?.id));
+    const [gsiRendered, setGsiRendered] = useState(false);
     const onOpenedChangeRef = useRef(onOpenedChange);
     useEffect(() => {
         onOpenedChangeRef.current = onOpenedChange;
@@ -112,71 +112,80 @@ export function AuthManager({
     useEffect(() => {
         if (!supabase || user || !opened || isForgotPassword) return;
         let cancelled = false;
+        let rendered = false;
 
-        const renderGoogleButton = async () => {
+        const tryRenderGoogleButton = async () => {
+            if (rendered || cancelled) return;
             const gsi = window.google?.accounts?.id;
             const container = googleBtnRef.current;
-            if (!gsi || !container || cancelled) return;
+            if (!gsi || !container) return;
 
-            setGsiReady(true);
-            const { nonce, hashedNonce } = await generateGoogleNonce();
-            if (cancelled || !googleBtnRef.current) return;
+            rendered = true;
+            try {
+                const { nonce, hashedNonce } = await generateGoogleNonce();
+                if (cancelled || !googleBtnRef.current) return;
 
-            gsi.initialize({
-                client_id: GOOGLE_CLIENT_ID,
-                nonce: hashedNonce,
-                callback: async (response: GoogleCredentialResponse) => {
-                    setLoading(true);
-                    setErrorMsg(null);
-                    try {
-                        const { error } = await supabase!.auth.signInWithIdToken({
-                            provider: 'google',
-                            token: response.credential,
-                            nonce,
-                        });
-                        if (error) throw error;
-                        notifications.show({
-                            title: 'Signed In Successfully',
-                            message: 'Welcome back! Your history is now synced.',
-                            color: 'amber',
-                        });
-                        onOpenedChangeRef.current?.(false);
-                        if (!isControlled) setInternalOpened(false);
-                    } catch (err: any) {
-                        setErrorMsg(err?.message || 'Google sign-in failed.');
-                    } finally {
-                        setLoading(false);
-                    }
-                },
-            });
+                gsi.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    nonce: hashedNonce,
+                    callback: async (response: GoogleCredentialResponse) => {
+                        setLoading(true);
+                        setErrorMsg(null);
+                        try {
+                            const { error } = await supabase!.auth.signInWithIdToken({
+                                provider: 'google',
+                                token: response.credential,
+                                nonce,
+                            });
+                            if (error) throw error;
+                            notifications.show({
+                                title: 'Signed In Successfully',
+                                message: 'Welcome back! Your history is now synced.',
+                                color: 'amber',
+                            });
+                            onOpenedChangeRef.current?.(false);
+                            if (!isControlled) setInternalOpened(false);
+                        } catch (err: any) {
+                            setErrorMsg(err?.message || 'Google sign-in failed.');
+                        } finally {
+                            setLoading(false);
+                        }
+                    },
+                });
 
-            googleBtnRef.current.innerHTML = '';
-            gsi.renderButton(googleBtnRef.current, {
-                theme: colorScheme === 'dark' ? 'filled_black' : 'outline',
-                size: 'large',
-                text: 'continue_with',
-                shape: 'rectangular',
-                width: 320,
-            });
+                googleBtnRef.current.innerHTML = '';
+                gsi.renderButton(googleBtnRef.current, {
+                    theme: colorScheme === 'dark' ? 'filled_black' : 'outline',
+                    size: 'large',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    width: 320,
+                });
+                if (!cancelled) {
+                    setGsiRendered(true);
+                }
+            } catch {
+                rendered = false;
+                if (!cancelled) setGsiRendered(false);
+            }
         };
 
-        if (window.google?.accounts?.id) {
-            void renderGoogleButton();
-            return () => {
-                cancelled = true;
-            };
-        }
+        void tryRenderGoogleButton();
 
         const interval = window.setInterval(() => {
-            if (window.google?.accounts?.id) {
+            if (rendered || cancelled) {
                 window.clearInterval(interval);
-                void renderGoogleButton();
+                return;
             }
-        }, 150);
+            if (window.google?.accounts?.id && googleBtnRef.current) {
+                void tryRenderGoogleButton();
+            }
+        }, 100);
 
         return () => {
             cancelled = true;
             window.clearInterval(interval);
+            setGsiRendered(false);
         };
     }, [user, opened, isForgotPassword, colorScheme, isControlled]);
 
@@ -620,8 +629,11 @@ export function AuthManager({
                             </div>
 
                             {/* Google Identity Services Button (falls back to OAuth button if GSI hasn't loaded) */}
-                            <div ref={googleBtnRef} className={gsiReady ? 'w-full flex justify-center min-h-[40px]' : 'hidden'} />
-                            {!gsiReady && (
+                            <div
+                                ref={googleBtnRef}
+                                className={gsiRendered ? 'w-full flex justify-center min-h-[40px]' : 'w-full flex justify-center h-0 overflow-hidden'}
+                            />
+                            {!gsiRendered && (
                                 <Button
                                     type="button"
                                     onClick={handleGoogleSignIn}
