@@ -102,7 +102,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                 <ChevronDown size={12} className="text-[var(--lib-text-secondary)] shrink-0 ml-0.5" />
                             </button>
                         </Menu.Target>
-                        <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-stone-800 p-2 rounded-2xl shadow-2xl z-50 min-w-[220px]">
+                        <Menu.Dropdown className="bg-white/95 dark:bg-[#16161a]/95 border border-stone-200/80 dark:border-white/[0.08] backdrop-blur-md p-2 rounded-2xl shadow-2xl z-50 min-w-[220px]">
                             <Menu.Item
                                 leftSection={<BookOpen size={14} />}
                                 onClick={() => onNavigateView('library')}
@@ -261,7 +261,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({
                                 <ChevronDown size={11} className="opacity-80 -ml-0.5" />
                             </button>
                         </Menu.Target>
-                        <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-stone-800 p-2 rounded-2xl shadow-2xl z-50 min-w-[180px]">
+                        <Menu.Dropdown className="bg-white/95 dark:bg-[#16161a]/95 border border-stone-200/80 dark:border-white/[0.08] backdrop-blur-md p-2 rounded-2xl shadow-2xl z-50 min-w-[180px]">
                             <Menu.Item
                                 leftSection={<FilePlus size={15} className="text-[var(--lib-accent)]" />}
                                 onClick={onCreateCanvas}

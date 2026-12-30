@@ -693,7 +693,7 @@ export function AuthManager({
         <div className={`transition-opacity duration-300 ${isFocusMode ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
             {user ? (
                 /* Signed In: Avatar (Google image or initials) with Dropdown Menu */
-                <Menu shadow="md" width={220} position="bottom-end" transitionProps={{ transition: 'fade', duration: 150 }}>
+                <Menu shadow="md" width={220} position="bottom-end" transitionProps={{ transition: 'pop-top-right', duration: 160 }}>
                     <Menu.Target>
                         {pillTrigger ? (
                             <button
@@ -739,15 +739,15 @@ export function AuthManager({
                         )}
                     </Menu.Target>
 
-                    <Menu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-[#2d2d30] p-1.5 rounded-xl shadow-2xl z-50">
-                        <div className="px-3 py-2 select-none border-b border-stone-100 dark:border-stone-800/60 mb-1.5 flex flex-col gap-0.5 max-w-[200px]">
+                    <Menu.Dropdown className="bg-white/95 dark:bg-[#16161a]/95 border border-stone-200/80 dark:border-white/[0.08] backdrop-blur-md p-1.5 rounded-2xl shadow-2xl z-50">
+                        <div className="px-3 py-2 select-none border-b border-stone-200/70 dark:border-white/[0.07] mb-1.5 flex flex-col gap-0.5 max-w-[200px]">
                             {displayName && (
                                 <div className="flex items-center gap-1.5">
-                                    <Text size="xs" className="font-extrabold text-stone-850 dark:text-stone-100 font-sans tracking-tight truncate">
+                                    <Text size="xs" className="font-extrabold text-[var(--lib-text-primary)] font-sans tracking-tight truncate">
                                         {displayName}
                                     </Text>
                                     {user.app_metadata?.provider === 'google' && (
-                                        <span className="text-[9px] font-bold text-blue-600 dark:text-blue-400 select-none shrink-0 bg-blue-50 dark:bg-blue-900/30 px-1 py-0.2 rounded border border-blue-100 dark:border-blue-900/40">G</span>
+                                        <span className="text-[9px] font-bold text-[var(--lib-text-secondary)] select-none shrink-0 bg-stone-100 dark:bg-white/[0.08] px-1 py-0.2 rounded border border-stone-200/60 dark:border-white/[0.08]">G</span>
                                     )}
                                 </div>
                             )}

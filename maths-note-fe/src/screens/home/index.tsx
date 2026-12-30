@@ -1375,11 +1375,12 @@ export default function Home() {
                                     shadow="md"
                                     trapFocus
                                     withinPortal
+                                    transitionProps={{ transition: 'pop', duration: 160 }}
                                 >
                                     <Popover.Target>
                                         {buttonElement}
                                     </Popover.Target>
-                                    <Popover.Dropdown className="bg-white dark:bg-[#1c1c1f] border border-stone-200 dark:border-[#2d2d30] p-3 rounded-xl shadow-xl flex flex-col gap-3">
+                                    <Popover.Dropdown className="bg-white/95 dark:bg-[#16161a]/95 border border-stone-200/80 dark:border-white/[0.08] backdrop-blur-md p-3 rounded-2xl shadow-2xl flex flex-col gap-3">
                                         {t.id === 'select' ? (
                                             <div className="flex flex-col gap-1.5 select-none">
                                                 <span className="text-[10px] uppercase font-bold tracking-wider text-stone-400 dark:text-gray-500">
@@ -1789,7 +1790,7 @@ export default function Home() {
                     </button>
                     
                     {/* Current Zoom Menu trigger */}
-                    <MantineMenu shadow="md" width={160} position="top-start">
+                    <MantineMenu shadow="md" width={160} position="top-start" transitionProps={{ transition: 'pop-bottom-left', duration: 160 }}>
                         <MantineMenu.Target>
                             <button
                                 className="bg-transparent hover:bg-stone-100 dark:hover:bg-white/5 text-stone-700 dark:text-white transition-all h-7 px-2.5 flex items-center justify-center rounded-lg cursor-pointer text-xs font-mono font-bold select-none min-w-[50px]"
@@ -1800,7 +1801,7 @@ export default function Home() {
                             </button>
                         </MantineMenu.Target>
 
-                        <MantineMenu.Dropdown className="bg-white dark:bg-[#18181c] border border-stone-200 dark:border-[#2d2d30] p-1 rounded-xl shadow-2xl z-50">
+                        <MantineMenu.Dropdown className="bg-white/95 dark:bg-[#16161a]/95 border border-stone-200/80 dark:border-white/[0.08] backdrop-blur-md p-1.5 rounded-2xl shadow-2xl z-50">
                             <MantineMenu.Item
                                 onClick={zoomIn}
                                 leftSection={<ZoomIn size={14} className="text-stone-500" />}
@@ -1887,25 +1888,24 @@ export default function Home() {
 
             <button
                 onClick={() => setIsCopilotOpen(!isCopilotOpen)}
-                className={`absolute bottom-6 right-6 z-controls w-14 h-14 sketch-circle border-3 border-stone-900 text-stone-900 bg-white hover:bg-stone-50/50 dark:border-white dark:text-white dark:bg-[#18181c] dark:hover:bg-white/5 flex items-center justify-center cursor-pointer shadow-lg outline-none ${isFocusMode ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                className={`absolute bottom-6 right-6 z-controls w-14 h-14 sketch-circle border-3 border-stone-900 text-stone-900 bg-white hover:bg-stone-50/50 dark:border-white dark:text-white dark:bg-[#18181c] dark:hover:bg-white/5 flex items-center justify-center cursor-pointer shadow-lg outline-none transition-all duration-200 active:scale-95 ${isFocusMode ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                 title="Vector"
                 aria-label={isCopilotOpen ? "Close AI Copilot chat" : "Open AI Copilot chat"}
             >
                 {isCopilotOpen ? <X size={22} strokeWidth={3} className="text-stone-900 dark:text-white" /> : <MessageSquare size={22} strokeWidth={3} className="text-stone-900 dark:text-white" />}
             </button>
 
-            {/* Copilot Sidebar Panel */}
-            {isCopilotOpen && !isFocusMode && (
-                <CopilotPanel
-                    copilotMessages={copilotMessages}
-                    copilotInput={copilotInput}
-                    setCopilotInput={setCopilotInput}
-                    isCopilotStreaming={isCopilotStreaming}
-                    isCopilotLoading={isCopilotLoading}
-                    sendCopilotMessage={sendCopilotMessage}
-                    onClose={() => setIsCopilotOpen(false)}
-                />
-            )}
+            {/* Copilot Sidebar Panel — kept mounted for smooth open/close transition */}
+            <CopilotPanel
+                isOpen={isCopilotOpen && !isFocusMode}
+                copilotMessages={copilotMessages}
+                copilotInput={copilotInput}
+                setCopilotInput={setCopilotInput}
+                isCopilotStreaming={isCopilotStreaming}
+                isCopilotLoading={isCopilotLoading}
+                sendCopilotMessage={sendCopilotMessage}
+                onClose={() => setIsCopilotOpen(false)}
+            />
             <Modal
                 opened={isShortcutsOpen}
                 onClose={() => setIsShortcutsOpen(false)}

@@ -55,6 +55,7 @@ interface CopilotMessage {
 }
 
 interface CopilotPanelProps {
+    isOpen?: boolean;
     copilotMessages: CopilotMessage[];
     copilotInput: string;
     setCopilotInput: (val: string) => void;
@@ -115,9 +116,15 @@ const MessageItem = memo(function MessageItem({
 });
 
 export function CopilotPanel(props: CopilotPanelProps) {
+    const isOpen = props.isOpen ?? true;
     return (
-        <div 
-            className="absolute bottom-24 right-4 left-4 sm:left-auto sm:right-6 z-controls w-auto sm:w-[360px] h-[480px] sm:h-[520px] flex flex-col rounded-3xl overflow-hidden shadow-2xl border border-stone-200 dark:border-white/10 bg-white dark:bg-[#18181c]"
+        <div
+            aria-hidden={!isOpen}
+            className={`absolute bottom-24 right-4 left-4 sm:left-auto sm:right-6 z-controls w-auto sm:w-[360px] h-[480px] sm:h-[520px] flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-stone-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#16161a]/95 backdrop-blur-md transition-all duration-250 ease-out origin-bottom-right ${
+                isOpen
+                    ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                    : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
+            }`}
             onWheel={(e) => e.stopPropagation()}
         >
             <ErrorBoundary name="AI Copilot" onReset={props.onClose}>
@@ -174,20 +181,20 @@ function CopilotPanelInner({
         <div className="flex-1 flex flex-col overflow-hidden h-full relative">
             {/* Slim Header Bar - Hidden in welcome state */}
             {copilotMessages.length > 1 && (
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200 dark:border-white/10 bg-white dark:bg-[#18181c] shrink-0">
-                    <div className="flex items-center gap-2 select-none">
-                        <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-rose-500 via-orange-500 to-yellow-400 flex items-center justify-center shadow-md overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent opacity-45" />
+                <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200/70 dark:border-white/[0.07] shrink-0">
+                    <div className="flex items-center gap-2.5 select-none">
+                        <div className="w-6 h-6 rounded-full bg-amber-500/15 border border-amber-500/35 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                         </div>
-                        <span className="text-stone-900 dark:text-stone-100 font-extrabold text-sm tracking-tight">Vector</span>
+                        <span className="text-[var(--lib-text-primary)] font-semibold text-sm tracking-tight">Vector</span>
                     </div>
                     {onClose && (
                         <button
                             onClick={onClose}
-                            className="p-1 rounded-md text-stone-500 hover:text-stone-700 dark:text-gray-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                             aria-label="Close Copilot Panel"
                         >
-                            <X size={16} />
+                            <X size={15} />
                         </button>
                     )}
                 </div>
@@ -197,26 +204,26 @@ function CopilotPanelInner({
             {copilotMessages.length <= 1 && onClose && (
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 p-1.5 rounded-full text-stone-500 hover:text-stone-700 dark:text-gray-400 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-white/10 transition-all cursor-pointer z-50 shadow-sm border border-stone-100 dark:border-white/5 bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm"
+                    className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-[var(--lib-text-secondary)] hover:text-[var(--lib-text-primary)] hover:bg-stone-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer z-50"
                     aria-label="Close Copilot Panel"
                 >
-                    <X size={16} />
+                    <X size={15} />
                 </button>
             )}
 
             {/* Chat Messages / Empty State */}
-            <div ref={chatContainerRef} className="flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-4 flex flex-col gap-4 scrollbar-thin">
+            <div ref={chatContainerRef} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 flex flex-col gap-3.5 scrollbar-thin">
                 {copilotMessages.length <= 1 ? (
                     <div className="flex-1 flex flex-col items-center justify-center py-8 select-none my-auto">
-                        <div className="relative w-20 h-20 mb-4 flex items-center justify-center">
-                            <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-rose-500 via-orange-500 to-yellow-400 opacity-40 blur-xl animate-pulse" />
-                            <div className="relative w-16 h-16 rounded-full bg-gradient-to-tr from-rose-500 via-orange-500 to-yellow-400 shadow-lg shadow-orange-500/25 flex items-center justify-center overflow-hidden">
-                                <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent opacity-45" />
+                        <div className="relative w-14 h-14 mb-4 flex items-center justify-center">
+                            <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-lg" />
+                            <div className="relative w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/35 flex items-center justify-center">
+                                <div className="w-5 h-5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/40" />
                             </div>
                         </div>
-                        <p className="text-stone-900 dark:text-stone-100 font-extrabold text-lg sm:text-xl tracking-tight mb-2">Vector</p>
-                        <p className="text-center text-stone-600 dark:text-gray-400 text-sm leading-relaxed font-medium px-6 max-w-[280px]">
-                            {copilotMessages[0]?.text || "Hi! I'm Vector, your AI workspace assistant. Ask me anything about your math notes or equations!"}
+                        <p className="text-[var(--lib-text-primary)] font-bold text-base tracking-tight mb-1.5">Vector</p>
+                        <p className="text-center text-[var(--lib-text-secondary)] text-xs leading-relaxed px-6 max-w-[260px]">
+                            {copilotMessages[0]?.text || 'Ask about any equation, step, or concept on your canvas.'}
                         </p>
                     </div>
                 ) : (
@@ -245,8 +252,8 @@ function CopilotPanelInner({
             </div>
 
             {/* Input Bar */}
-            <div className="px-4 pb-4 pt-2 bg-white dark:bg-[#18181c]">
-                <div className="flex items-center gap-2 bg-stone-50 dark:bg-stone-900/50 border border-stone-200/60 dark:border-stone-800/60 rounded-2xl px-4 py-2.5 focus-within:border-stone-400 dark:focus-within:border-stone-600 focus-within:ring-2 focus-within:ring-stone-100 dark:focus-within:ring-stone-950 transition-all shadow-sm">
+            <div className="px-3.5 pb-3.5 pt-2">
+                <div className="flex items-center gap-2 bg-stone-50 dark:bg-white/[0.04] border border-stone-200/70 dark:border-white/[0.08] rounded-xl px-3.5 py-2 focus-within:border-amber-500/60 focus-within:ring-2 focus-within:ring-amber-500/15 transition-all">
                     <input
                         type="text"
                         value={copilotInput}

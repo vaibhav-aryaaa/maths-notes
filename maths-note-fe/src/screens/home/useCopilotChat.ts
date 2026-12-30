@@ -6,7 +6,7 @@ import { trackEvent } from '@/lib/analytics';
 export const useCopilotChat = (dictOfVars: DictOfVars, results: GeneratedResult[]) => {
     const [isCopilotOpen, setIsCopilotOpen] = useState(false);
     const [copilotMessages, setCopilotMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
-        { role: 'ai', text: "Ready to bend the rules of math? Draw your equations on the canvas, hit Run, and let's dissect the universe together. No problem is too wild!" }
+        { role: 'ai', text: 'Ask about any equation, step, or concept on your canvas.' }
     ]);
     const [copilotInput, setCopilotInput] = useState('');
     const [isCopilotLoading, setIsCopilotLoading] = useState(false);
