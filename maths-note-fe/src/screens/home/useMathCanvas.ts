@@ -148,6 +148,25 @@ const getElementAtPosition = (ex: number, ey: number, elements: CanvasElement[])
     return null;
 };
 
+export interface SolvedMoveBounds {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+}
+
+export interface ResultBoundsSnapshot {
+    resultBounds: Record<string, SolvedMoveBounds>;
+    activeRegionBounds: SolvedMoveBounds | null;
+}
+
+export interface SolvedMoveHooks {
+    onElementsMoveStart?: (movedElements: CanvasElement[], allElements: CanvasElement[]) => void;
+    onElementsMove?: (dx: number, dy: number, isFinal: boolean) => void;
+    getResultBoundsSnapshot?: () => ResultBoundsSnapshot;
+    onRestoreResultBounds?: (snapshot: ResultBoundsSnapshot) => void;
+}
+
 export const useMathCanvas = (
     onSelectionSolve?: (selection: { type: 'rect' | 'lasso'; points: { x: number; y: number }[]; bounds: { minX: number; minY: number; maxX: number; maxY: number } }) => void,
     onRestoreLiveCanvas?: (data: LiveCanvasData) => void,
@@ -160,9 +179,14 @@ export const useMathCanvas = (
     getCustomOffsets?: () => Record<string, { x: number; y: number }>,
     onRestoreCustomOffsets?: (offsets: Record<string, { x: number; y: number }>) => void,
     activeCanvasId: string = DEFAULT_CANVAS_ID,
-    isGuest: boolean = false
+    isGuest: boolean = false,
+    solvedMoveHooks?: SolvedMoveHooks
 ) => {
     const isGuestRef = useRef(isGuest);
+    const solvedMoveHooksRef = useRef(solvedMoveHooks);
+    useEffect(() => {
+        solvedMoveHooksRef.current = solvedMoveHooks;
+    }, [solvedMoveHooks]);
     useEffect(() => {
         isGuestRef.current = isGuest;
     }, [isGuest]);
@@ -306,6 +330,7 @@ export const useMathCanvas = (
         elements: CanvasElement[];
         bounds: { minX: number; minY: number; maxX: number; maxY: number };
         customOffsets?: Record<string, { x: number; y: number }>;
+        resultBoundsSnapshot?: ResultBoundsSnapshot;
     }
 
     const undoStackRef = useRef<HistoryState[]>([]);
@@ -926,7 +951,8 @@ export const useMathCanvas = (
         const state: HistoryState = {
             elements: elementsRef.current.map(cloneCanvasElement),
             bounds: { ...drawBoundsRef.current },
-            customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined
+            customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined,
+            resultBoundsSnapshot: solvedMoveHooksRef.current?.getResultBoundsSnapshot?.()
         };
 
         undoStackRef.current.push(state);
@@ -1481,11 +1507,11 @@ export const useMathCanvas = (
                 hasDraggedRef.current = false;
                 startPosRef.current = { x: worldPos.x, y: worldPos.y };
 
+                const movedEls = elementsRef.current.filter(el => nextSelection.includes(el.id));
                 dragStartPositionsRef.current = new Map(
-                    elementsRef.current
-                        .filter(el => nextSelection.includes(el.id))
-                        .map(el => [el.id, cloneCanvasElement(el)])
+                    movedEls.map(el => [el.id, cloneCanvasElement(el)])
                 );
+                solvedMoveHooksRef.current?.onElementsMoveStart?.(movedEls, elementsRef.current);
 
                 const customIds = nextSelection.filter(id => !elementsRef.current.some(el => el.id === id));
                 if (customIds.length > 0) {
@@ -1630,6 +1656,8 @@ export const useMathCanvas = (
                     return el;
                 });
 
+                solvedMoveHooksRef.current?.onElementsMove?.(dx, dy, false);
+
                 const customIds = selectedElementIds.filter(id => !elementsRef.current.some(el => el.id === id));
                 if (customIds.length > 0) {
                     onCustomSelectionMove?.(customIds, dx, dy, false);
@@ -1726,6 +1754,7 @@ export const useMathCanvas = (
                         const worldPos = getWordCoords(screenX, screenY);
                         const dx = worldPos.x - startPosRef.current.x;
                         const dy = worldPos.y - startPosRef.current.y;
+                        solvedMoveHooksRef.current?.onElementsMove?.(dx, dy, true);
                         const customIds = selectedElementIds.filter(id => !elementsRef.current.some(el => el.id === id));
                         if (customIds.length > 0) {
                             onCustomSelectionMove?.(customIds, dx, dy, true);
@@ -2005,11 +2034,11 @@ export const useMathCanvas = (
                 hasDraggedRef.current = false;
                 startPosRef.current = { x: worldPos.x, y: worldPos.y };
 
+                const movedEls = elementsRef.current.filter(el => nextSelection.includes(el.id));
                 dragStartPositionsRef.current = new Map(
-                    elementsRef.current
-                        .filter(el => nextSelection.includes(el.id))
-                        .map(el => [el.id, cloneCanvasElement(el)])
+                    movedEls.map(el => [el.id, cloneCanvasElement(el)])
                 );
+                solvedMoveHooksRef.current?.onElementsMoveStart?.(movedEls, elementsRef.current);
 
                 const customIds = nextSelection.filter(id => !elementsRef.current.some(el => el.id === id));
                 if (customIds.length > 0) {
@@ -2167,6 +2196,8 @@ export const useMathCanvas = (
                     return el;
                 });
 
+                solvedMoveHooksRef.current?.onElementsMove?.(dx, dy, false);
+
                 const customIds = selectedElementIds.filter(id => !elementsRef.current.some(el => el.id === id));
                 if (customIds.length > 0) {
                     onCustomSelectionMove?.(customIds, dx, dy, false);
@@ -2239,6 +2270,7 @@ export const useMathCanvas = (
                         const worldPos = getWordCoords(pos.x, pos.y);
                         const dx = worldPos.x - startPosRef.current.x;
                         const dy = worldPos.y - startPosRef.current.y;
+                        solvedMoveHooksRef.current?.onElementsMove?.(dx, dy, true);
                         const customIds = selectedElementIds.filter(id => !elementsRef.current.some(el => el.id === id));
                         if (customIds.length > 0) {
                             onCustomSelectionMove?.(customIds, dx, dy, true);
@@ -2833,7 +2865,8 @@ export const useMathCanvas = (
             const currentState: HistoryState = {
                 elements: elementsRef.current.map(cloneCanvasElement),
                 bounds: { ...drawBoundsRef.current },
-                customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined
+                customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined,
+                resultBoundsSnapshot: solvedMoveHooksRef.current?.getResultBoundsSnapshot?.()
             };
             redoStackRef.current.push(currentState);
             setCanRedo(true);
@@ -2843,6 +2876,9 @@ export const useMathCanvas = (
             drawBoundsRef.current = { ...prevState.bounds };
             if (prevState.customOffsets && onRestoreCustomOffsets) {
                 onRestoreCustomOffsets(prevState.customOffsets);
+            }
+            if (prevState.resultBoundsSnapshot) {
+                solvedMoveHooksRef.current?.onRestoreResultBounds?.(prevState.resultBoundsSnapshot);
             }
             setIsCanvasEmpty(elementsRef.current.length === 0);
             setCanUndo(undoStackRef.current.length > 0);
@@ -2857,7 +2893,8 @@ export const useMathCanvas = (
             const currentState: HistoryState = {
                 elements: elementsRef.current.map(cloneCanvasElement),
                 bounds: { ...drawBoundsRef.current },
-                customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined
+                customOffsets: getCustomOffsets ? { ...getCustomOffsets() } : undefined,
+                resultBoundsSnapshot: solvedMoveHooksRef.current?.getResultBoundsSnapshot?.()
             };
             undoStackRef.current.push(currentState);
             setCanUndo(true);
@@ -2867,6 +2904,9 @@ export const useMathCanvas = (
             drawBoundsRef.current = { ...nextState.bounds };
             if (nextState.customOffsets && onRestoreCustomOffsets) {
                 onRestoreCustomOffsets(nextState.customOffsets);
+            }
+            if (nextState.resultBoundsSnapshot) {
+                solvedMoveHooksRef.current?.onRestoreResultBounds?.(nextState.resultBoundsSnapshot);
             }
             setIsCanvasEmpty(elementsRef.current.length === 0);
             setCanRedo(redoStackRef.current.length > 0);

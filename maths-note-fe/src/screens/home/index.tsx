@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Eraser, Pen, Highlighter, PenTool, Paintbrush, MessageSquare, X, Menu, Square, Circle, Triangle, Slash, Undo2, Redo2, Maximize, Trash2, Scissors, LassoSelect, Sun, Moon, Eye, Hand, Target, ZoomIn, ZoomOut, Grid, MousePointer, Type, Image as ImageIcon, Plus, Minus, BookOpen } from 'lucide-react';
@@ -23,7 +23,9 @@ import { AuthManager } from '@/components/AuthManager';
 import { CopilotPanel } from '@/components/CopilotPanel';
 import { GradientColorPicker } from '@/components/GradientColorPicker';
 import { Wordmark } from '@/components/ui/Wordmark';
-import type { GeneratedResult, DictOfVars, ImageElement } from '@/types';
+import type { GeneratedResult, DictOfVars, ImageElement, CanvasElement } from '@/types';
+import { boundsMatch, findShiftedResultIds, shiftBounds, type WorldBounds } from './solvedRegionMove';
+import type { ResultBoundsSnapshot } from './useMathCanvas';
 
 import { EXAMPLE_PROBLEMS } from '@/data/exampleProblems';
 
@@ -90,6 +92,10 @@ export default function Home() {
         bounds: { minX: number; minY: number; maxX: number; maxY: number };
         status: 'scanning' | 'solved';
     } | null>(null);
+    const activeSolveRegionRef = useRef(activeSolveRegion);
+    useEffect(() => {
+        activeSolveRegionRef.current = activeSolveRegion;
+    }, [activeSolveRegion]);
     const [skeletonRegion, setSkeletonRegion] = useState<{ bounds: { minX: number; minY: number; maxX: number; maxY: number } } | null>(null);
     const [skeletonVisible, setSkeletonVisible] = useState(false);
 
@@ -124,7 +130,7 @@ export default function Home() {
     const dictOfVarsRef = useRef<DictOfVars>({});
     const setDictOfVarsCallbackRef = useRef<((d: DictOfVars) => void) | null>(null);
     const resultsRef = useRef<GeneratedResult[]>([]);
-    const setResultsCallbackRef = useRef<((r: GeneratedResult[]) => void) | null>(null);
+    const setResultsCallbackRef = useRef<React.Dispatch<React.SetStateAction<GeneratedResult[]>> | null>(null);
     const loadedHistoryEntryIdRef = useRef<string | null>(null);
     const latexPositionRef = useRef({ x: 10, y: 200 });
 
@@ -210,11 +216,22 @@ export default function Home() {
         }
     }, []);
 
+    const shiftedResultIdsRef = useRef<Set<string>>(new Set());
+    const dragStartResultBoundsRef = useRef<Map<string, WorldBounds>>(new Map());
+    const dragStartActiveRegionRef = useRef<WorldBounds | null>(null);
+    const shouldShiftActiveRegionRef = useRef(false);
+
     const onCustomSelectionMove = useCallback((selectedIds: string[], dx: number, dy: number, isFinal: boolean) => {
         if (setCardOffsetsCallbackRef.current) {
             setCardOffsetsCallbackRef.current(prev => {
                 const next = { ...prev };
                 for (const id of selectedIds) {
+                    // Avoid double-moving: if this card's result.bounds is already shifting by (dx, dy),
+                    // keep its relative cardOffset at the drag-start value.
+                    if (shiftedResultIdsRef.current.has(id)) {
+                        next[id] = dragStartCardOffsetsRef.current[id] || prev[id] || { x: 0, y: 0 };
+                        continue;
+                    }
                     const initial = dragStartCardOffsetsRef.current[id] || prev[id] || { x: 0, y: 0 };
                     next[id] = {
                         x: initial.x + dx,
@@ -229,6 +246,85 @@ export default function Home() {
             scheduleAutosaveCallbackRef.current?.();
         }
     }, []);
+
+    const solvedMoveHooks = useMemo(() => ({
+        onElementsMoveStart: (movedElements: CanvasElement[], allElements: CanvasElement[]) => {
+            const movedIds = new Set(movedElements.map(el => el.id));
+            const shiftedIds = findShiftedResultIds(resultsRef.current, allElements, movedIds);
+            shiftedResultIdsRef.current = shiftedIds;
+
+            const boundsMap = new Map<string, WorldBounds>();
+            let matchesActiveRegion = false;
+            const currentRegion = activeSolveRegionRef.current;
+
+            for (const res of resultsRef.current) {
+                if (shiftedIds.has(res.id) && res.bounds) {
+                    boundsMap.set(res.id, { ...res.bounds });
+                    if (currentRegion && boundsMatch(currentRegion.bounds, res.bounds)) {
+                        matchesActiveRegion = true;
+                    }
+                }
+            }
+            dragStartResultBoundsRef.current = boundsMap;
+            dragStartActiveRegionRef.current = currentRegion ? { ...currentRegion.bounds } : null;
+            shouldShiftActiveRegionRef.current = matchesActiveRegion;
+        },
+        onElementsMove: (dx: number, dy: number, isFinal: boolean) => {
+            const shiftedIds = shiftedResultIdsRef.current;
+            if (shiftedIds.size > 0) {
+                const startBoundsMap = dragStartResultBoundsRef.current;
+                const updatedResults = resultsRef.current.map(res => {
+                    const startBounds = startBoundsMap.get(res.id);
+                    if (shiftedIds.has(res.id) && startBounds) {
+                        return { ...res, bounds: shiftBounds(startBounds, dx, dy) };
+                    }
+                    return res;
+                });
+                resultsRef.current = updatedResults;
+                setResultsCallbackRef.current?.(updatedResults);
+
+                if (shouldShiftActiveRegionRef.current && dragStartActiveRegionRef.current) {
+                    const nextBounds = shiftBounds(dragStartActiveRegionRef.current, dx, dy);
+                    setActiveSolveRegion(prev => (prev ? { ...prev, bounds: nextBounds } : null));
+                }
+            }
+            if (isFinal) {
+                if (shiftedIds.size > 0) {
+                    scheduleAutosaveCallbackRef.current?.();
+                }
+                shiftedResultIdsRef.current = new Set();
+                dragStartResultBoundsRef.current = new Map();
+                dragStartActiveRegionRef.current = null;
+                shouldShiftActiveRegionRef.current = false;
+            }
+        },
+        getResultBoundsSnapshot: (): ResultBoundsSnapshot => {
+            const resultBounds: Record<string, WorldBounds> = {};
+            for (const res of resultsRef.current) {
+                if (res.bounds) {
+                    resultBounds[res.id] = { ...res.bounds };
+                }
+            }
+            return {
+                resultBounds,
+                activeRegionBounds: activeSolveRegionRef.current ? { ...activeSolveRegionRef.current.bounds } : null,
+            };
+        },
+        onRestoreResultBounds: (snapshot: ResultBoundsSnapshot) => {
+            const restored = resultsRef.current.map(res =>
+                snapshot.resultBounds[res.id]
+                    ? { ...res, bounds: { ...snapshot.resultBounds[res.id] } }
+                    : res
+            );
+            resultsRef.current = restored;
+            setResultsCallbackRef.current?.(restored);
+            if (snapshot.activeRegionBounds) {
+                setActiveSolveRegion(prev =>
+                    prev ? { ...prev, bounds: { ...snapshot.activeRegionBounds! } } : null
+                );
+            }
+        },
+    }), []);
 
     const getCustomOffsets = useCallback(() => {
         return cardOffsetsRef.current || {};
@@ -342,7 +438,8 @@ export default function Home() {
         getCustomOffsets,
         onRestoreCustomOffsets,
         activeCanvasId,
-        isGuest
+        isGuest,
+        solvedMoveHooks
     );
 
     const fileInputRef = useRef<HTMLInputElement>(null);
