@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { useMathCanvas } from './useMathCanvas';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 describe('useMathCanvas', () => {
     it('should initialize with default states', () => {
@@ -445,6 +445,179 @@ describe('useMathCanvas', () => {
 
         document.body.removeChild(cardEl);
         document.body.removeChild(controlEl);
+    });
+});
+
+describe('useMathCanvas - Task 79A gesture state fixes', () => {
+    const createMockCanvas = () => {
+        const mockCanvas = document.createElement('canvas');
+        mockCanvas.getContext = (() => ({
+            clearRect: () => {},
+            beginPath: () => {},
+            moveTo: () => {},
+            lineTo: () => {},
+            stroke: () => {},
+            setTransform: () => {},
+            fillRect: () => {},
+            drawImage: () => {},
+            arc: () => {},
+            rect: () => {},
+            scale: () => {},
+            translate: () => {},
+            closePath: () => {},
+            fill: () => {},
+            setLineDash: () => {},
+            strokeRect: () => {},
+            save: () => {},
+            restore: () => {},
+        } as unknown as CanvasRenderingContext2D)) as any;
+        mockCanvas.getBoundingClientRect = () => ({
+            left: 0,
+            top: 0,
+            right: 800,
+            bottom: 600,
+            width: 800,
+            height: 600,
+            x: 0,
+            y: 0,
+            toJSON: () => {},
+        });
+        return mockCanvas;
+    };
+
+    it('Select tool: mouse down + up on empty canvas leaves isDrawing === false', () => {
+        const { result } = renderHook(() => useMathCanvas());
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        act(() => { result.current.setActiveTool('select'); });
+        act(() => { result.current.startDrawing({ clientX: 50, clientY: 50, button: 0 } as any); });
+        expect(result.current.isDrawing).toBe(true);
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 50, clientY: 50 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+    });
+
+    it('Select tool: drag-move and marquee both leave isDrawing === false', () => {
+        const { result } = renderHook(() => useMathCanvas());
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        // Draw a stroke using pen tool
+        act(() => { result.current.setActiveTool('pen'); });
+        act(() => { result.current.startDrawing({ clientX: 100, clientY: 100, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: 140, clientY: 140, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 140, clientY: 140 } as any); });
+        const strokeId = result.current.elementsRef.current[0].id;
+
+        // 1. Marquee selection (rectangle)
+        act(() => {
+            result.current.setActiveTool('select');
+            result.current.setSelectedSelectionShape('rectangle');
+        });
+        act(() => { result.current.startDrawing({ clientX: 80, clientY: 80, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: 160, clientY: 160, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 160, clientY: 160 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+        expect(result.current.selectedElementIds).toContain(strokeId);
+
+        // 2. Drag-move selected stroke
+        act(() => { result.current.startDrawing({ clientX: 120, clientY: 120, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: 180, clientY: 180, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 180, clientY: 180 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+    });
+
+    it('Select -> switch to Pen -> mouse move with buttons: 0 adds no stroke points and commits no stroke', () => {
+        const { result } = renderHook(() => useMathCanvas());
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        act(() => { result.current.setActiveTool('select'); });
+        act(() => { result.current.startDrawing({ clientX: 50, clientY: 50, button: 0 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 50, clientY: 50 } as any); });
+
+        act(() => { result.current.setActiveTool('pen'); });
+        act(() => { result.current.draw({ clientX: 200, clientY: 200, buttons: 0 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 200, clientY: 200 } as any); });
+
+        expect(result.current.isDrawing).toBe(false);
+        expect(result.current.strokesRef.current.length).toBe(0);
+    });
+
+    it('Switching tool while isDrawing is true clears it', () => {
+        const { result } = renderHook(() => useMathCanvas());
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        act(() => { result.current.setActiveTool('pen'); });
+        act(() => { result.current.startDrawing({ clientX: 50, clientY: 50, button: 0 } as any); });
+        expect(result.current.isDrawing).toBe(true);
+
+        act(() => { result.current.setActiveTool('select'); });
+        expect(result.current.isDrawing).toBe(false);
+    });
+
+    it('Solve tool: mouseout cancels without calling onSelectionSolve; mouseup calls it once', () => {
+        const onSelectionSolve = vi.fn();
+        const { result } = renderHook(() => useMathCanvas(onSelectionSolve));
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        // Mouseout -> no solve
+        act(() => { result.current.setActiveTool('solve'); });
+        act(() => { result.current.startDrawing({ clientX: 20, clientY: 20, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: 80, clientY: 80, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseout', clientX: 80, clientY: 80 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+        expect(onSelectionSolve).not.toHaveBeenCalled();
+
+        // Real mouseup -> called once
+        act(() => { result.current.startDrawing({ clientX: 20, clientY: 20, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: 80, clientY: 80, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 80, clientY: 80 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+        expect(onSelectionSolve).toHaveBeenCalledTimes(1);
+    });
+
+    it('Mouse move with buttons: 0 while isDrawing is true cancels gesture and does not call onSelectionSolve', () => {
+        const onSelectionSolve = vi.fn();
+        const { result } = renderHook(() => useMathCanvas(onSelectionSolve));
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        act(() => { result.current.setActiveTool('solve'); });
+        act(() => { result.current.startDrawing({ clientX: 20, clientY: 20, button: 0 } as any); });
+        expect(result.current.isDrawing).toBe(true);
+        act(() => { result.current.draw({ clientX: 80, clientY: 80, buttons: 0 } as any); });
+        expect(result.current.isDrawing).toBe(false);
+
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: 80, clientY: 80 } as any); });
+        expect(onSelectionSolve).not.toHaveBeenCalled();
+    });
+
+    it('Touch handlers: stopDrawingTouch resets isDrawing on all Select paths (plain tap, marquee, drag)', () => {
+        const { result } = renderHook(() => useMathCanvas());
+        Object.defineProperty(result.current.canvasRef, 'current', { value: createMockCanvas(), writable: true });
+
+        act(() => { result.current.drawStrokes([[{ x: 100, y: 100 }, { x: 140, y: 140 }]]); });
+        act(() => { result.current.setActiveTool('select'); });
+
+        const makeTouch = (x: number, y: number) => ({
+            touches: [{ clientX: x, clientY: y }],
+            changedTouches: [{ clientX: x, clientY: y }],
+        } as any);
+
+        // Plain tap
+        act(() => { result.current.startDrawingTouch(makeTouch(10, 10)); });
+        expect(result.current.isDrawing).toBe(true);
+        act(() => { result.current.stopDrawingTouch({ touches: [], changedTouches: [{ clientX: 10, clientY: 10 }] } as any); });
+        expect(result.current.isDrawing).toBe(false);
+
+        // Marquee
+        act(() => { result.current.startDrawingTouch(makeTouch(80, 80)); });
+        act(() => { result.current.drawTouch(makeTouch(160, 160)); });
+        act(() => { result.current.stopDrawingTouch({ touches: [], changedTouches: [{ clientX: 160, clientY: 160 }] } as any); });
+        expect(result.current.isDrawing).toBe(false);
+
+        // Drag-move
+        act(() => { result.current.startDrawingTouch(makeTouch(120, 120)); });
+        act(() => { result.current.drawTouch(makeTouch(170, 170)); });
+        act(() => { result.current.stopDrawingTouch({ touches: [], changedTouches: [{ clientX: 170, clientY: 170 }] } as any); });
+        expect(result.current.isDrawing).toBe(false);
     });
 });
 

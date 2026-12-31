@@ -172,7 +172,7 @@ export const useMathCanvas = (
 
     const [isDrawing, setIsDrawing] = useState(false);
     const [isCanvasEmpty, setIsCanvasEmpty] = useState(true);
-    const [activeTool, setActiveTool] = useState<'pen' | 'fountain' | 'marker' | 'highlighter' | 'eraser' | 'hand' | 'select' | 'text' | 'solve'>('pen');
+    const [activeTool, setActiveToolState] = useState<'pen' | 'fountain' | 'marker' | 'highlighter' | 'eraser' | 'hand' | 'select' | 'text' | 'solve'>('pen');
     const [color, setColor] = useState(() => {
         if (typeof window !== 'undefined') {
             return localStorage.getItem('solvelq_color') || 'rgb(255, 255, 255)';
@@ -458,14 +458,6 @@ export const useMathCanvas = (
     }, [strokeOpacity]);
 
     const isEraser = activeTool === 'eraser';
-
-    const setIsEraserWrapped = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
-        setActiveTool((prevTool) => {
-            const currentIsEraser = prevTool === 'eraser';
-            const nextIsEraser = typeof val === 'function' ? val(currentIsEraser) : val;
-            return nextIsEraser ? 'eraser' : 'pen';
-        });
-    }, []);
 
 
 
@@ -895,6 +887,32 @@ export const useMathCanvas = (
     useEffect(() => {
         redrawViewCanvas();
     }, [activeTextEdit, redrawViewCanvas]);
+
+    const cancelGesture = useCallback(() => {
+        setIsDrawing(false);
+        isDraggingSelectionRef.current = false;
+        isMarqueeSelectingRef.current = false;
+        isResizingRef.current = false;
+        activeResizeHandleRef.current = null;
+        resizeInitialElementRef.current = null;
+        activeStrokePointsRef.current = [];
+        eraserTrailPointsRef.current = [];
+        hasDraggedRef.current = false;
+        redrawViewCanvas();
+    }, [redrawViewCanvas]);
+
+    const setActiveTool = useCallback((toolOrUpdater: React.SetStateAction<'pen' | 'fountain' | 'marker' | 'highlighter' | 'eraser' | 'hand' | 'select' | 'text' | 'solve'>) => {
+        setActiveToolState(toolOrUpdater);
+        cancelGesture();
+    }, [cancelGesture]);
+
+    const setIsEraserWrapped = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
+        setActiveTool((prevTool) => {
+            const currentIsEraser = prevTool === 'eraser';
+            const nextIsEraser = typeof val === 'function' ? val(currentIsEraser) : val;
+            return nextIsEraser ? 'eraser' : 'pen';
+        });
+    }, [setActiveTool]);
 
     const getWordCoords = useCallback((screenX: number, screenY: number) => {
         const { offsetX, offsetY, scale } = cameraRef.current;
@@ -1540,6 +1558,11 @@ export const useMathCanvas = (
             return;
         }
 
+        if (isDrawing && e.buttons === 0) {
+            cancelGesture();
+            return;
+        }
+
         if (!isDrawing && activeTool !== 'eraser' && activeTool !== 'select') return;
 
         const rect = canvas.getBoundingClientRect();
@@ -1789,7 +1812,13 @@ export const useMathCanvas = (
                 }
                 activeStrokePointsRef.current = [];
             }
+            setIsDrawing(false);
             redrawViewCanvas();
+            return;
+        }
+
+        if (activeTool === 'solve' && e?.type === 'mouseout') {
+            cancelGesture();
             return;
         }
 
@@ -2292,7 +2321,13 @@ export const useMathCanvas = (
                 }
                 activeStrokePointsRef.current = [];
             }
+            setIsDrawing(false);
             redrawViewCanvas();
+            return;
+        }
+
+        if (activeTool === 'solve' && e?.type === 'mouseout') {
+            cancelGesture();
             return;
         }
 
