@@ -49,6 +49,7 @@ interface DraggableResultCardProps {
     isSelectMode?: boolean;
     onSelectCard?: (shiftKey: boolean) => void;
     onDragStart?: () => void;
+    onSizeChange?: (id: string, size: { width: number; height: number }) => void;
 }
 
 export const DraggableResultCard = ({ 
@@ -62,7 +63,8 @@ export const DraggableResultCard = ({
     isSelected = false,
     isSelectMode = false,
     onSelectCard,
-    onDragStart
+    onDragStart,
+    onSizeChange
 }: DraggableResultCardProps) => {
     const [isDragging, setIsDragging] = useState(false);
     const [position, setPosition] = useState(defaultPosition);
@@ -176,6 +178,23 @@ export const DraggableResultCard = ({
     const resizeStart = useRef({ x: 0, y: 0 });
     const cardSizeStart = useRef({ width: 0, height: 0 });
     const cardRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!onSizeChange) return;
+        const reportSize = () => {
+            const el = cardRef.current;
+            const width = el && el.offsetWidth > 0 ? el.offsetWidth : size.width;
+            const height = el && el.offsetHeight > 0 ? el.offsetHeight : size.height;
+            onSizeChange(result.id, { width, height });
+        };
+        reportSize();
+
+        const el = cardRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(reportSize);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [onSizeChange, result.id, size.width, size.height, isMinimized, showThoughtProcess, showAllSteps]);
 
     const handleMouseDown = (e: React.MouseEvent) => {
         if (readOnly) return;

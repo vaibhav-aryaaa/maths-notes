@@ -174,14 +174,20 @@ export default function Home() {
     }, []);
 
     const cardOffsetsRef = useRef<Record<string, { x: number; y: number }>>({});
+    const cardSizesRef = useRef<Record<string, { width: number; height: number }>>({});
     const dragStartCardOffsetsRef = useRef<Record<string, { x: number; y: number }>>({});
     const cameraRef = useRef({ scale: 1, offsetX: 0, offsetY: 0 });
     const scheduleAutosaveCallbackRef = useRef<(() => void) | null>(null);
     const setCardOffsetsCallbackRef = useRef<React.Dispatch<React.SetStateAction<Record<string, { x: number; y: number }>>> | null>(null);
 
+    const handleCardSizeChange = useCallback((id: string, size: { width: number; height: number }) => {
+        cardSizesRef.current[id] = size;
+    }, []);
+
     const getCustomSelectableBounds = useCallback(() => {
         const currentResults = resultsRef.current || [];
         const currentOffsets = cardOffsetsRef.current || {};
+        const currentSizes = cardSizesRef.current || {};
         const cam = cameraRef.current;
         const latPos = latexPositionRef.current;
         return currentResults.map((res, index) => {
@@ -198,13 +204,16 @@ export default function Home() {
                 worldX = (screenPos.x - cam.offsetX) / cam.scale;
                 worldY = (screenPos.y - cam.offsetY) / cam.scale;
             }
+            const cardSize = currentSizes[res.id];
+            const width = cardSize?.width || 450;
+            const height = cardSize?.height || 280;
             return {
                 id: res.id,
                 bounds: {
                     minX: worldX,
                     minY: worldY,
-                    maxX: worldX + 450,
-                    maxY: worldY + 280
+                    maxX: worldX + width,
+                    maxY: worldY + height
                 }
             };
         });
@@ -1832,6 +1841,7 @@ export default function Home() {
                     isSelectMode={activeTool === 'select'}
                     onSelectCard={(shiftKey) => handleSelectCard(result.id, shiftKey)}
                     onDragStart={saveState}
+                    onSizeChange={handleCardSizeChange}
                 />
             ))}
 

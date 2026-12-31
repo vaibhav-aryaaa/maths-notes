@@ -155,3 +155,56 @@ describe('Task 79B - moving solved equations carries card and region', () => {
         expect(shifted.size).toBe(0);
     });
 });
+
+describe('Task 79C - card selection hit-box matches real card size', () => {
+    it('marquee intersecting only the lower part of a tall card selects it', () => {
+        const mockCanvas = document.createElement('canvas');
+        mockCanvas.getContext = (() => ({
+            clearRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {},
+            stroke: () => {}, setTransform: () => {}, fillRect: () => {}, drawImage: () => {},
+            arc: () => {}, rect: () => {}, scale: () => {}, translate: () => {},
+            closePath: () => {}, fill: () => {}, setLineDash: () => {}, strokeRect: () => {},
+            save: () => {}, restore: () => {},
+        } as unknown as CanvasRenderingContext2D)) as any;
+        mockCanvas.getBoundingClientRect = () => ({
+            left: 0, top: 0, right: 1200, bottom: 1000, width: 1200, height: 1000, x: 0, y: 0, toJSON: () => {},
+        });
+
+        const tallCardSize = { width: 640, height: 800 };
+        const res = makeResult('r-tall', 50, 50, 150, 120); // card anchor worldX=170, worldY=50
+
+        const { result } = renderHook(() =>
+            useMathCanvas(
+                undefined,
+                undefined,
+                undefined,
+                () => [res],
+                undefined,
+                () => [{
+                    id: res.id,
+                    bounds: {
+                        minX: res.bounds!.maxX + 20,
+                        minY: res.bounds!.minY,
+                        maxX: res.bounds!.maxX + 20 + tallCardSize.width,
+                        maxY: res.bounds!.minY + tallCardSize.height,
+                    },
+                }]
+            )
+        );
+        Object.defineProperty(result.current.canvasRef, 'current', { value: mockCanvas, writable: true });
+
+        const ox = result.current.camera.offsetX;
+        const oy = result.current.camera.offsetY;
+
+        act(() => {
+            result.current.setActiveTool('select');
+            result.current.setSelectedSelectionShape('rectangle');
+        });
+        // Marquee only in the lower portion (y: 500..700, well below default 280px height!)
+        act(() => { result.current.startDrawing({ clientX: ox + 200, clientY: oy + 500, button: 0 } as any); });
+        act(() => { result.current.draw({ clientX: ox + 400, clientY: oy + 700, buttons: 1 } as any); });
+        act(() => { result.current.stopDrawing({ type: 'mouseup', clientX: ox + 400, clientY: oy + 700 } as any); });
+
+        expect(result.current.selectedElementIds).toContain('r-tall');
+    });
+});
