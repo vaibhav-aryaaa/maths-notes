@@ -5,19 +5,11 @@ import './index.css'
 import * as Sentry from '@sentry/react'
 import posthog from 'posthog-js'
 import App from './App.tsx'
+import { getSentryInitOptions } from './lib/sentryConfig'
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN
 if (SENTRY_DSN && import.meta.env.PROD) {
-  Sentry.init({
-    dsn: SENTRY_DSN,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration(),
-    ],
-    tracesSampleRate: 0.1,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
-  })
+  Sentry.init(getSentryInitOptions(SENTRY_DSN))
 }
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY

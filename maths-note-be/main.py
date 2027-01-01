@@ -8,6 +8,8 @@ if SENTRY_DSN and ENV in ("prod", "production"):
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         traces_sample_rate=0.1,
+        send_default_pii=False,
+        max_request_body_size="never",
     )
 
 log_level = logging.DEBUG if ENV == "dev" else logging.INFO

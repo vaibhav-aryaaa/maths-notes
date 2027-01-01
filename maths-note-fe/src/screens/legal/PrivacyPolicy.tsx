@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
                     Privacy Policy
                 </h1>
                 <p className="text-sm text-stone-500 dark:text-stone-400 mb-8">
-                    Last updated: December 30, 2026
+                    Last updated: January 1, 2027
                 </p>
 
                 <div className="space-y-6 text-sm md:text-base leading-relaxed text-stone-700 dark:text-stone-300">
@@ -57,7 +57,7 @@ export default function PrivacyPolicy() {
                             4. Analytics &amp; Diagnostics
                         </h2>
                         <p>
-                            Drawings, stroke coordinates, and handwritten equations are never sent to analytics or error-tracking services (such as PostHog or Sentry).
+                            Error reports (Sentry) contain technical details such as the error message, stack trace, browser/device type, and page address. Product analytics (PostHog) contain anonymous event names like &ldquo;solve started&rdquo;. Neither receives drawings, strokes, or images, and session recording is not used.
                         </p>
                     </section>
 
