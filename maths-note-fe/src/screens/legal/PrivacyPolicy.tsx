@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Wordmark } from '@/components/ui/Wordmark';
+import { CONTACT_EMAIL } from '@/constants';
 
 export default function PrivacyPolicy() {
     return (
@@ -77,10 +78,10 @@ export default function PrivacyPolicy() {
                         <p>
                             Questions about this policy can be directed to{' '}
                             <a
-                                href="mailto:vaibhavarya338@gmail.com"
+                                href={`mailto:${CONTACT_EMAIL}`}
                                 className="underline text-stone-900 dark:text-stone-100"
                             >
-                                vaibhavarya338@gmail.com
+                                {CONTACT_EMAIL}
                             </a>
                             .
                         </p>
