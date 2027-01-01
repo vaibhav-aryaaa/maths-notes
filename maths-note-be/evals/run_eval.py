@@ -100,9 +100,9 @@ def call_fast_text_solver(problem: str, solver_provider: str = SOLVER_PROVIDER) 
         except Exception as e:
             err_msg = str(e)
             if "429" in err_msg or "rate_limit" in err_msg:
-                # Check retry-after
+                # Check retry-after (skip long TPD waits)
                 m = re.search(r"try again in (\d+(?:\.\d+)?)s", err_msg)
-                if m:
+                if m and float(m.group(1)) <= 60.0:
                     wait_sec = float(m.group(1)) + 2.0
                     print(f" [Groq Rate Limit] Waiting {wait_sec:.1f}s...")
                     time.sleep(wait_sec)
@@ -278,14 +278,47 @@ def solve_image_problem(
     return final_answer_str, fast_answer_str, agrees, note, fast_provider, explain_provider
 
 
-def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str | None = None):
+def _classify_direction(fast_pass: bool, final_pass: bool, fast_str: str, final_str: str) -> str:
+    if fast_pass and final_pass:
+        return "right -> right"
+    if not fast_pass and final_pass:
+        return "wrong -> right"
+    if fast_pass and not final_pass:
+        return "right -> wrong"
+    if fast_str != final_str:
+        return "wrong -> different wrong"
+    return "wrong -> same wrong"
+
+
+def _filter_cases(
+    cases: list[dict[str, Any]],
+    only_ids: set[str] | None = None,
+    offset: int = 0,
+    limit: int | None = None,
+) -> list[dict[str, Any]]:
+    filtered = [c for c in cases if c["id"] in only_ids] if only_ids else list(cases)
+    if offset > 0:
+        filtered = filtered[offset:]
+    if limit is not None:
+        filtered = filtered[:limit]
+    return filtered
+
+
+def run_evals(
+    mode: str = "all",
+    limit: int | None = None,
+    solver_provider: str | None = None,
+    offset: int = 0,
+    only: str | None = None,
+    out_path: str | None = None,
+):
     active_solver = solver_provider or SOLVER_PROVIDER
     cases_path = os.path.join(os.path.dirname(__file__), "cases.json")
     with open(cases_path) as f:
-        cases = json.load(f)
+        all_cases = json.load(f)
 
-    if limit:
-        cases = cases[:limit]
+    only_ids = {cid.strip() for cid in only.split(",") if cid.strip()} if only else None
+    cases = _filter_cases(all_cases, only_ids=only_ids, offset=offset, limit=limit)
 
     fast_model_label = GROQ_VISION_MODEL if active_solver == "groq" else GEMINI_MODEL_FAST
     print("============================================================")
@@ -355,6 +388,9 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
                         "final_pass": final_pass,
                         "fast_str": fast_str,
                         "final_str": final_str,
+                        "agrees": agrees,
+                        "note": note,
+                        "direction": _classify_direction(fast_pass, final_pass, fast_str, final_str),
                     }
                 )
             except Exception as e:
@@ -378,7 +414,12 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
 
     # 2. SYNTHETIC (TYPED / FONT-RENDERED) SUITE
     if mode in ("all", "synthetic"):
-        synth_cases = [c for c in cases if c.get("has_handwritten_crop")]
+        synth_cases = _filter_cases(
+            [c for c in all_cases if c.get("has_handwritten_crop")],
+            only_ids=only_ids,
+            offset=offset,
+            limit=limit,
+        )
         print(f"--- RUNNING SYNTHETIC TYPED/FONT SUITE ({len(synth_cases)} cases) ---")
         for idx, case in enumerate(synth_cases, 1):
             cid = case["id"]
@@ -431,6 +472,9 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
                         "final_pass": final_pass,
                         "fast_str": fast_str,
                         "final_str": final_str,
+                        "agrees": agrees,
+                        "note": note,
+                        "direction": _classify_direction(fast_pass, final_pass, fast_str, final_str),
                     }
                 )
             except Exception as e:
@@ -455,7 +499,12 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
 
     # 3. REAL CANVAS HANDWRITTEN SUITE
     if mode in ("all", "handwritten"):
-        hw_cases = [c for c in cases if c.get("has_handwritten_crop")]
+        hw_cases = _filter_cases(
+            [c for c in all_cases if c.get("has_handwritten_crop")],
+            only_ids=only_ids,
+            offset=offset,
+            limit=limit,
+        )
         print(f"--- RUNNING REAL CANVAS HANDWRITTEN SUITE ({len(hw_cases)} cases) ---")
         for idx, case in enumerate(hw_cases, 1):
             cid = case["id"]
@@ -508,6 +557,9 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
                         "final_pass": final_pass,
                         "fast_str": fast_str,
                         "final_str": final_str,
+                        "agrees": agrees,
+                        "note": note,
+                        "direction": _classify_direction(fast_pass, final_pass, fast_str, final_str),
                     }
                 )
             except Exception as e:
@@ -645,6 +697,21 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
                 print(f"    Error:    {f_item['error']}")
     print("==========================================================================================\n")
 
+    payload = {
+        "date": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "fast_solver": f"{active_solver} ({fast_model_label})",
+        "explain_verifier": f"{EXPLAIN_PROVIDER} ({GEMINI_MODEL_EXPLAIN if EXPLAIN_PROVIDER == 'gemini' else 'groq'})",
+        "provider_counts": {k: dict(v) for k, v in provider_counts.items()},
+        "cat_stats": cat_stats,
+        "results_by_suite": results_by_suite,
+        "failures": failures,
+    }
+    if out_path:
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+        with open(out_path, "w") as f:
+            json.dump(payload, f, indent=2)
+        print(f"Saved raw results to {out_path}")
+
     return {
         "provider_counts": provider_counts,
         "cat_stats": cat_stats,
@@ -655,8 +722,18 @@ def run_evals(mode: str = "all", limit: int | None = None, solver_provider: str 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Math solver evaluation runner")
     parser.add_argument("--mode", choices=["all", "text", "synthetic", "handwritten"], default="all")
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--limit", type=int, default=None, help="Maximum number of cases to run per suite")
+    parser.add_argument("--offset", type=int, default=0, help="0-based starting index into the suite's cases")
+    parser.add_argument("--only", type=str, default=None, help="Comma-separated case IDs to run (e.g. cat1_01,cat2_03)")
+    parser.add_argument("--out", type=str, default=None, help="Optional path to write raw JSON results")
     parser.add_argument("--provider", choices=["groq", "gemini"], default=None, help="Override fast solver provider")
     args = parser.parse_args()
 
-    run_evals(mode=args.mode, limit=args.limit, solver_provider=args.provider)
+    run_evals(
+        mode=args.mode,
+        limit=args.limit,
+        solver_provider=args.provider,
+        offset=args.offset,
+        only=args.only,
+        out_path=args.out,
+    )
