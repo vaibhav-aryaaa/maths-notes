@@ -3,7 +3,12 @@ import axios from 'axios';
 import { notifications } from '@mantine/notifications';
 import type { GeneratedResult, DictOfVars, CalculateResponseItem, CanvasElement } from '@/types';
 import { trackEvent } from '@/lib/analytics';
-import { rasterizeRegion, getElementsInSelection } from './canvasUtils';
+import {
+    rasterizeRegion,
+    getElementsInSelection,
+    getElementsInLassoByBoundsCenter,
+    getUnionBounds,
+} from './canvasUtils';
 import { hasReachedGuestSolveCap, incrementGuestSolveCount } from '@/lib/guestSession';
 
 export const useCanvasSolver = (
@@ -48,7 +53,7 @@ export const useCanvasSolver = (
         const elements = elementsRef.current;
         if (!canvas || !elements) return;
 
-        const bounds = selection ? selection.bounds : drawBoundsRef.current;
+        let bounds = selection ? selection.bounds : drawBoundsRef.current;
         if (!selection && (!bounds || bounds.minX === Infinity || bounds.minY === Infinity)) {
             notifications.show({
                 title: 'Empty Canvas',
@@ -59,17 +64,32 @@ export const useCanvasSolver = (
             return;
         }
 
+        let elementsToRender = elements;
         if (selection) {
-            const boundary = selection.type === 'lasso' ? selection.points : selection.bounds;
-            const containedElements = getElementsInSelection(elements, boundary, selection.type);
-            if (containedElements.length === 0) {
-                notifications.show({
-                    title: 'Empty Selection',
-                    message: "That selection doesn't contain anything to solve — draw something first!",
-                    color: 'yellow',
-                    autoClose: 4000
-                });
-                return;
+            if (selection.type === 'lasso') {
+                const selectedElements = getElementsInLassoByBoundsCenter(elements, selection.points);
+                if (selectedElements.length === 0) {
+                    notifications.show({
+                        title: 'Empty Selection',
+                        message: "That selection doesn't contain anything to solve — draw something first!",
+                        color: 'yellow',
+                        autoClose: 4000
+                    });
+                    return;
+                }
+                elementsToRender = selectedElements;
+                bounds = getUnionBounds(selectedElements);
+            } else {
+                const containedElements = getElementsInSelection(elements, selection.bounds, selection.type);
+                if (containedElements.length === 0) {
+                    notifications.show({
+                        title: 'Empty Selection',
+                        message: "That selection doesn't contain anything to solve — draw something first!",
+                        color: 'yellow',
+                        autoClose: 4000
+                    });
+                    return;
+                }
             }
         }
 
@@ -87,8 +107,7 @@ export const useCanvasSolver = (
             const cropHeight = Math.min(12000 - cropY, (bounds.maxY - bounds.minY) + padding * 2);
             const cropRegion = { x: cropX, y: cropY, width: cropWidth, height: cropHeight };
 
-            const tempCanvas = rasterizeRegion(elements, cropRegion, {
-                clipPath: selection?.type === 'lasso' ? selection.points : undefined,
+            const tempCanvas = rasterizeRegion(elementsToRender, cropRegion, {
                 scale: 2.0, // Render at 2x resolution for high accuracy OCR
                 excludeHighlighter: true
             });
@@ -144,8 +163,7 @@ export const useCanvasSolver = (
                 setResults(prev => [...prev, newResult]);
 
                 // Create a temporary region-sized canvas for history saving (backwards compatibility)
-                const historyCanvas = rasterizeRegion(elements, cropRegion, {
-                    clipPath: selection?.type === 'lasso' ? selection.points : undefined,
+                const historyCanvas = rasterizeRegion(elementsToRender, cropRegion, {
                     scale: 1.0
                 });
                 onSaveHistory?.(historyCanvas, [newResult], dictOfVars);

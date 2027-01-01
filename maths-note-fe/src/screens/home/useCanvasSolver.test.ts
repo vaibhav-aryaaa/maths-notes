@@ -411,4 +411,87 @@ describe('useCanvasSolver', () => {
             color: 'yellow'
         }));
     });
+
+    it('lasso includes a stroke half inside the polygon whole without clipping and excludes strokes outside', async () => {
+        const halfInsideStroke = {
+            id: 'stroke-half-inside',
+            kind: 'stroke' as const,
+            tool: 'pen' as const,
+            // x: 100..200, y: 100..300 => bounds center = (150, 200)
+            points: [{ x: 100, y: 100, timestamp: 1 }, { x: 200, y: 300, timestamp: 2 }],
+            color: '#ffffff',
+            width: 4,
+            opacity: 1,
+        };
+        const outsideStroke = {
+            id: 'stroke-outside',
+            kind: 'stroke' as const,
+            tool: 'pen' as const,
+            // x: 180..220, y: 500..600 => bounds center = (200, 550) (outside lasso)
+            points: [{ x: 180, y: 500, timestamp: 1 }, { x: 220, y: 600, timestamp: 2 }],
+            color: '#ffffff',
+            width: 4,
+            opacity: 1,
+        };
+        const mixedElementsRef = { current: [halfInsideStroke, outsideStroke] };
+
+        const mockCtx = {
+            fillStyle: '',
+            fillRect: vi.fn(),
+            drawImage: vi.fn(),
+            scale: vi.fn(),
+            translate: vi.fn(),
+            beginPath: vi.fn(),
+            moveTo: vi.fn(),
+            lineTo: vi.fn(),
+            stroke: vi.fn(),
+            rect: vi.fn(),
+            closePath: vi.fn(),
+            fill: vi.fn(),
+            save: vi.fn(),
+            restore: vi.fn(),
+            clip: vi.fn(),
+        };
+        const mockTempCanvas = {
+            width: 0,
+            height: 0,
+            getContext: vi.fn().mockReturnValue(mockCtx),
+            toDataURL: vi.fn().mockReturnValue('data:image/png;base64,mocked_image_bytes'),
+        };
+        const origCreateElement = document.createElement;
+        document.createElement = vi.fn().mockImplementation((tag) => {
+            if (tag === 'canvas') return mockTempCanvas;
+            return origCreateElement.call(document, tag);
+        });
+
+        vi.mocked(axios).mockResolvedValue({
+            data: { status: 'success', data: [{ expr: 'x', result: '1', assign: false, type: 'math' }] }
+        });
+
+        const { result } = renderHook(() => useCanvasSolver(
+            canvasRef,
+            mixedElementsRef,
+            drawBoundsRef
+        ));
+
+        // Lasso covers y: 160..320 (cuts through top of halfInsideStroke, includes center (150, 200))
+        const lassoSelection = {
+            type: 'lasso' as const,
+            points: [{ x: 80, y: 160 }, { x: 240, y: 160 }, { x: 240, y: 320 }, { x: 80, y: 320 }],
+            bounds: { minX: 80, minY: 160, maxX: 240, maxY: 320 }
+        };
+
+        await act(async () => {
+            await result.current.runRoute(lassoSelection);
+        });
+
+        // Must never call ctx.clip() mid-stroke
+        expect(mockCtx.clip).not.toHaveBeenCalled();
+        // Cropped to union of halfInsideStroke bounds (with stroke width padding) + 20px padding, NOT lasso bounds and NOT outsideStroke
+        expect(axios).toHaveBeenCalledTimes(1);
+        expect(result.current.results[0]?.bounds?.minY).toBeLessThan(160);
+        expect(result.current.results[0]?.bounds?.maxY).toBeLessThan(400);
+
+        document.createElement = origCreateElement;
+    });
 });

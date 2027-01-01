@@ -364,6 +364,37 @@ export const isPointInPolygon = (px: number, py: number, polygon: { x: number; y
     return inside;
 };
 
+export const getElementsInLassoByBoundsCenter = (
+    elements: CanvasElement[],
+    polygon: { x: number; y: number }[]
+): CanvasElement[] => {
+    if (polygon.length < 3) return [];
+    return elements.filter((el) => {
+        const b = getElementBounds(el);
+        if (b.minX === Infinity || b.minY === Infinity) return false;
+        const cx = (b.minX + b.maxX) / 2;
+        const cy = (b.minY + b.maxY) / 2;
+        return isPointInPolygon(cx, cy, polygon);
+    });
+};
+
+export const getUnionBounds = (
+    elements: CanvasElement[]
+): { minX: number; minY: number; maxX: number; maxY: number } => {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const el of elements) {
+        const b = getElementBounds(el);
+        if (b.minX < minX) minX = b.minX;
+        if (b.minY < minY) minY = b.minY;
+        if (b.maxX > maxX) maxX = b.maxX;
+        if (b.maxY > maxY) maxY = b.maxY;
+    }
+    return { minX, minY, maxX, maxY };
+};
+
 export const getElementsInSelection = (
     elements: CanvasElement[],
     boundary: any,
