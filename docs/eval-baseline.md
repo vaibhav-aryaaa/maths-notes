@@ -120,3 +120,50 @@ Check code formatting & lint:
 ruff check evals/
 ruff format --check evals/
 ```
+
+---
+
+## 8. Groq launch configuration (measured 2027-01-02)
+
+Measured with the launch default fast solver (`SOLVER_PROVIDER=groq`, `qwen/qwen3.8-27b`) and independent verifier (`EXPLAIN_PROVIDER=gemini`, `gemini-3.5-flash`). Raw per-case outputs are saved in `docs/eval-groq-results.json`.
+
+### Provider Execution Counts & Split Schedule
+- **Fast Solver Calls**: `groq (qwen/qwen3.8-27b)`: **79 / 79 (100.0%)**
+- **Explain Verifier Calls**: `gemini (gemini-3.5-flash)`: **79 / 79 (100.0%)**
+- **Errors / Silent Fallbacks**: **0** errors, **0** silent fallbacks
+- **Execution Schedule (200,000 TPD Free-Tier Quota)**:
+  - **2027-01-01**: Text Proxy `cat1_01`–`cat1_04` (4 cases completed before hitting Groq's 200,000 TPD cap from earlier Task 80B usage; run stopped at `cat1_05`).
+  - **2027-01-02**: After the rolling 24-hour quota reset, completed Text Proxy `cat1_05`–`cat10_04` (45 cases, `--offset 4`), Synthetic Typed (15 cases), and Canvas Handwritten (15 cases).
+
+### Suite Totals: Groq Default vs. Gemini Baseline
+
+| Suite | Cases | Groq Fast → Final | Gemini Fast → Final (Baseline) |
+| :--- | :---: | :---: | :---: |
+| **Text Proxy** | 49 | 43/49 (87.8%) → **47/49 (95.9%)** | 48/49 (98.0%) → 49/49 (100.0%) |
+| **Synthetic Typed** | 15 | 13/15 (86.7%) → **14/15 (93.3%)** | 13/15 (86.7%) → 14/15 (93.3%) |
+| **Canvas Handwritten (14 Simulated, 1 Real)** | 15 | 11/15 (73.3%) → **15/15 (100.0%)** | 13/15 (86.7%) → 14/15 (93.3%) |
+| **Combined Benchmark Total** | **79** | **67/79 (84.8%) → 76/79 (96.2%)** | **74/79 (93.7%) → 77/79 (97.5%)** |
+
+### Category Breakdown (Groq Fast → Final)
+
+| Category | Text Proxy (Fast → Final) | Synthetic Typed (Fast → Final) | Canvas Handwritten (Fast → Final) |
+| :--- | :---: | :---: | :---: |
+| **Extraneous Roots from Cancelling** | 3/5 → 5/5 (100%) | 2/3 → 2/3 (66.7%) | 2/3 → 3/3 (100%) |
+| **Domain Exclusions** | 3/5 → 5/5 (100%) | 1/2 → 2/2 (100%) | 0/2 → 2/2 (100%) |
+| **Quadratics (Two Roots / No Real Roots)** | 5/5 → 5/5 (100%) | 3/3 → 3/3 (100%) | 2/3 → 3/3 (100%) |
+| **Sign Errors & Negative Numbers** | 5/5 → 5/5 (100%) | 1/1 → 1/1 (100%) | 1/1 → 1/1 (100%) |
+| **Fractions and Decimals** | 5/5 → 5/5 (100%) | 1/1 → 1/1 (100%) | 1/1 → 1/1 (100%) |
+| **Absolute Value** | 5/5 → 5/5 (100%) | 2/2 → 2/2 (100%) | 2/2 → 2/2 (100%) |
+| **Linear Systems** | 3/5 → 3/5 (60.0%) | 1/1 → 1/1 (100%) | 1/1 → 1/1 (100%) |
+| **Simple Derivatives & Integrals** | 5/5 → 5/5 (100%) | 1/1 → 1/1 (100%) | 1/1 → 1/1 (100%) |
+| **Inequalities** | 5/5 → 5/5 (100%) | 1/1 → 1/1 (100%) | 1/1 → 1/1 (100%) |
+| **Word Problems** | 4/4 → 4/4 (100%) | N/A | N/A |
+
+### Verifier Impact & Failed Case Re-Run
+- **Fixed (`wrong → right`)**: **9 cases** (Text: `cat1_01`, `cat1_02`, `cat2_03`, `cat2_05`; Synthetic: `cat2_03`; Handwritten: `cat1_02`, `cat2_01`, `cat2_03`, `cat3_03`).
+- **Broken (`right → wrong`)**: **0 cases**.
+- **Unchanged wrong (`wrong → same wrong`)**: **3 cases** (`cat7_03` returning `2` instead of `x = 2, y = 3`, `cat7_04` returning `inconsistent` instead of `no solution`, and Synthetic `cat1_04` returning `x - 3` instead of `3`).
+- **Single re-run of the 3 failed cases**: **0 / 3** passed (all 3 reproduced the same outputs; first-run numbers remain the headline result).
+
+### Summary & Limits
+With Groq (`qwen/qwen3.8-27b`) as the fast solver, first-pass accuracy drops to **84.8%** (67/79) compared to Gemini's **93.7%** (74/79), largely due to domain-exclusion and extraneous-root reasoning misses on the fast pass, but the Gemini verifier (`gemini-3.5-flash`) catches all 9 of those reasoning errors without introducing any regressions, bringing final accuracy to **96.2%** (76/79) versus **97.5%** (77/79) for Gemini+Gemini. These numbers are based on a single run per case, 14 of the 15 handwriting crops are simulated rather than real user strokes, and Groq's free-tier 200,000 tokens/day limit remains the operational ceiling (~85 image solves/day).

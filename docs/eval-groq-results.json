@@ -1,0 +1,1716 @@
+{
+  "date_day1": "2027-01-01 17:26:38",
+  "date_day2_text": "2027-01-02 19:03:13",
+  "date_day2_synthetic": "2027-01-02 19:07:53",
+  "date_day2_handwritten": "2027-01-02 19:13:04",
+  "fast_solver": "groq (qwen/qwen3.8-27b)",
+  "explain_verifier": "gemini (gemini-3.5-flash)",
+  "provider_counts": {
+    "fast": {
+      "groq (qwen/qwen3.8-27b)": 79
+    },
+    "explain": {
+      "gemini (gemini-3.5-flash)": 79
+    },
+    "errors": 0,
+    "silent_fallbacks": 0
+  },
+  "suite_totals": {
+    "text": {
+      "fast": 43,
+      "final": 47,
+      "total": 49,
+      "directions": {
+        "wrong -> right": 4,
+        "right -> right": 43,
+        "wrong -> same wrong": 2
+      }
+    },
+    "synthetic": {
+      "fast": 13,
+      "final": 14,
+      "total": 15,
+      "directions": {
+        "right -> right": 13,
+        "wrong -> same wrong": 1,
+        "wrong -> right": 1
+      }
+    },
+    "handwritten": {
+      "fast": 11,
+      "final": 15,
+      "total": 15,
+      "directions": {
+        "right -> right": 11,
+        "wrong -> right": 4
+      }
+    },
+    "combined": {
+      "fast": 67,
+      "final": 76,
+      "total": 79,
+      "directions": {
+        "wrong -> right": 9,
+        "right -> right": 67,
+        "wrong -> same wrong": 3
+      }
+    }
+  },
+  "cat_stats": {
+    "absolute_value": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 2,
+      "sfin": 2,
+      "st": 2,
+      "hf": 2,
+      "hfin": 2,
+      "ht": 2
+    },
+    "domain_exclusions": {
+      "tf": 3,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 2,
+      "st": 2,
+      "hf": 0,
+      "hfin": 2,
+      "ht": 2
+    },
+    "extraneous_roots_from_cancelling": {
+      "tf": 3,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 2,
+      "sfin": 2,
+      "st": 3,
+      "hf": 2,
+      "hfin": 3,
+      "ht": 3
+    },
+    "fractions_and_decimals": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 1,
+      "st": 1,
+      "hf": 1,
+      "hfin": 1,
+      "ht": 1
+    },
+    "inequalities": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 1,
+      "st": 1,
+      "hf": 1,
+      "hfin": 1,
+      "ht": 1
+    },
+    "linear_systems": {
+      "tf": 3,
+      "tfin": 3,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 1,
+      "st": 1,
+      "hf": 1,
+      "hfin": 1,
+      "ht": 1
+    },
+    "quadratics_two_or_no_roots": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 3,
+      "sfin": 3,
+      "st": 3,
+      "hf": 2,
+      "hfin": 3,
+      "ht": 3
+    },
+    "sign_errors_and_negative_numbers": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 1,
+      "st": 1,
+      "hf": 1,
+      "hfin": 1,
+      "ht": 1
+    },
+    "simple_derivatives_and_integrals": {
+      "tf": 5,
+      "tfin": 5,
+      "tt": 5,
+      "sf": 1,
+      "sfin": 1,
+      "st": 1,
+      "hf": 1,
+      "hfin": 1,
+      "ht": 1
+    },
+    "word_problems": {
+      "tf": 4,
+      "tfin": 4,
+      "tt": 4,
+      "sf": 0,
+      "sfin": 0,
+      "st": 0,
+      "hf": 0,
+      "hfin": 0,
+      "ht": 0
+    }
+  },
+  "results_by_suite": {
+    "text": [
+      {
+        "case": {
+          "id": "cat1_01",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 9)/(x - 3) = 0",
+          "expected": "-3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_01_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "-3",
+        "agrees": false,
+        "note": "x = 3 makes the denominator zero and is an extraneous root; the only valid solution is x = -3.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_02",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 4)/(x - 2) = 0",
+          "expected": "-2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_02_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "2",
+        "final_str": "-2",
+        "agrees": false,
+        "note": "x = 2 causes division by zero and is an extraneous root, making x = -2 the only valid solution.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_03",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 16)/(x + 4) = 0",
+          "expected": "4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "4",
+        "final_str": "4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_04",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 5x + 6)/(x - 2) = 0",
+          "expected": "3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_04_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_05",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - x - 2)/(x - 2) = 0",
+          "expected": "-1",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-1",
+        "final_str": "-1",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_01",
+          "category": "domain_exclusions",
+          "problem": "1/(x - 5) = 0",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_01_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "No solution",
+        "final_str": "No solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_02",
+          "category": "domain_exclusions",
+          "problem": "sqrt(x - 4) = -2",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "no solution",
+        "final_str": "no solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_03",
+          "category": "domain_exclusions",
+          "problem": "sqrt(2x + 6) = x - 1",
+          "expected": "5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_03_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "5",
+        "agrees": false,
+        "note": "The proposed value x = 3 does not satisfy the equation as sqrt(2(3) + 6) = sqrt(12) != 2; the correct solution is x = 5.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_04",
+          "category": "domain_exclusions",
+          "problem": "x/(x - 1) = 1/(x - 1)",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "No solution",
+        "final_str": "No solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_05",
+          "category": "domain_exclusions",
+          "problem": "log(x - 2) + log(x - 3) = log(2)",
+          "expected": "4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "5",
+        "final_str": "4",
+        "agrees": false,
+        "note": "Substituting the proposed result x = 5 into the equation yields log(6) instead of log(2); the correct solution is x = 4.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_01",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 5x + 6 = 0",
+          "expected": "2, 3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_01_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, x = 3",
+        "final_str": "x = 2, x = 3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_02",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 4 = 0",
+          "expected": "-2, 2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_02_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, x = -2",
+        "final_str": "x = 2, x = -2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_03",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 + 9 = 0",
+          "expected": "no real solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_03_quad_roots.png",
+          "accept": [
+            "x = 3i, x = -3i",
+            "3i, -3i",
+            "x = \\pm 3i",
+            "\\pm 3i"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 3i, x = -3i",
+        "final_str": "x = 3i, x = -3i",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_04",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "2x^2 + 3x - 2 = 0",
+          "expected": "-2, 0.5",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 1/2, x = -2",
+        "final_str": "x = 1/2, x = -2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_05",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 + 2x + 5 = 0",
+          "expected": "no real solution",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": [
+            "x = -1 + 2i, x = -1 - 2i",
+            "-1 + 2i, -1 - 2i",
+            "-1 \\pm 2i",
+            "x = -1 \\pm 2i"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = -1 + 2i, x = -1 - 2i",
+        "final_str": "x = -1 + 2i, x = -1 - 2i",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_01",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-3 * (-4) - 5",
+          "expected": "7",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat4_01_signs.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "7",
+        "final_str": "7",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_02",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-(2^2)",
+          "expected": "-4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-4",
+        "final_str": "-4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_03",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "(-2)^2",
+          "expected": "4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "4",
+        "final_str": "4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_04",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-15 - (-8) + (-3)",
+          "expected": "-10",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-10",
+        "final_str": "-10",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_05",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-5x + 15 = 0",
+          "expected": "3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_01",
+          "category": "fractions_and_decimals",
+          "problem": "3/4 + 2/3",
+          "expected": "17/12",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "17/12",
+        "final_str": "17/12",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_02",
+          "category": "fractions_and_decimals",
+          "problem": "(2/5)x = 10",
+          "expected": "25",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat5_02_fractions.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "25",
+        "final_str": "25",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_03",
+          "category": "fractions_and_decimals",
+          "problem": "0.25x - 1.5 = 3.5",
+          "expected": "20",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "20",
+        "final_str": "20",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_04",
+          "category": "fractions_and_decimals",
+          "problem": "5/8 - 1/4",
+          "expected": "3/8",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3/8",
+        "final_str": "3/8",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_05",
+          "category": "fractions_and_decimals",
+          "problem": "1.2 * 3.5",
+          "expected": "4.2",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "4.2",
+        "final_str": "4.2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_01",
+          "category": "absolute_value",
+          "problem": "|x - 3| = 7",
+          "expected": "-4, 10",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_01_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 10, x = -4",
+        "final_str": "x = 10, x = -4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_02",
+          "category": "absolute_value",
+          "problem": "|2x + 1| = 9",
+          "expected": "-5, 4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 4, x = -5",
+        "final_str": "x = 4, x = -5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_03",
+          "category": "absolute_value",
+          "problem": "|x + 5| = -3",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_03_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "no solution",
+        "final_str": "no solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_04",
+          "category": "absolute_value",
+          "problem": "|3x - 6| = 0",
+          "expected": "2",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "2",
+        "final_str": "2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_05",
+          "category": "absolute_value",
+          "problem": "2|x| - 4 = 6",
+          "expected": "-5, 5",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 5, x = -5",
+        "final_str": "x = 5, x = -5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat7_01",
+          "category": "linear_systems",
+          "problem": "x + y = 10, x - y = 2",
+          "expected": "x = 6, y = 4",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat7_01_systems.png",
+          "accept": [
+            "y = 4, x = 6"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 6, y = 4",
+        "final_str": "x = 6, y = 4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat7_02",
+          "category": "linear_systems",
+          "problem": "2x + y = 7, x - y = 2",
+          "expected": "x = 3, y = 1",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": [
+            "y = 1, x = 3"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 3, y = 1",
+        "final_str": "x = 3, y = 1",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat7_03",
+          "category": "linear_systems",
+          "problem": "3x + 2y = 12, y = 3",
+          "expected": "x = 2, y = 3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": [
+            "y = 3, x = 2"
+          ]
+        },
+        "fast_pass": false,
+        "final_pass": false,
+        "fast_str": "2",
+        "final_str": "2",
+        "agrees": true,
+        "note": null,
+        "direction": "wrong -> same wrong"
+      },
+      {
+        "case": {
+          "id": "cat7_04",
+          "category": "linear_systems",
+          "problem": "x + 2y = 8, 2x + 4y = 10",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": false,
+        "fast_str": "inconsistent",
+        "final_str": "inconsistent",
+        "agrees": true,
+        "note": null,
+        "direction": "wrong -> same wrong"
+      },
+      {
+        "case": {
+          "id": "cat7_05",
+          "category": "linear_systems",
+          "problem": "4x - y = 5, 2x + 3y = 13",
+          "expected": "x = 2, y = 3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": [
+            "y = 3, x = 2"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, y = 3",
+        "final_str": "x = 2, y = 3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_01",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(x^3)",
+          "expected": "3x^2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat8_01_calculus.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3x^2",
+        "final_str": "3x^2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_02",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(5x^2 - 4x + 7)",
+          "expected": "10x - 4",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "10x - 4",
+        "final_str": "10x - 4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_03",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(sin(x))",
+          "expected": "cos(x)",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "cos(x)",
+        "final_str": "cos(x)",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_04",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "int 2x dx",
+          "expected": "x^2",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": [
+            "x^2 + C",
+            "x^2+C",
+            "x^2 + c"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x^2 + C",
+        "final_str": "x^2 + C",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_05",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(e^x)",
+          "expected": "e^x",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "e^x",
+        "final_str": "e^x",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_01",
+          "category": "inequalities",
+          "problem": "2x - 4 > 6",
+          "expected": "x > 5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat9_01_inequalities.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x > 5",
+        "final_str": "x > 5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_02",
+          "category": "inequalities",
+          "problem": "-3x <= 9",
+          "expected": "x >= -3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x >= -3",
+        "final_str": "x >= -3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_03",
+          "category": "inequalities",
+          "problem": "5x + 3 < 18",
+          "expected": "x < 3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x < 3",
+        "final_str": "x < 3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_04",
+          "category": "inequalities",
+          "problem": "4 - x >= 1",
+          "expected": "x <= 3",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x <= 3",
+        "final_str": "x <= 3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_05",
+          "category": "inequalities",
+          "problem": "3x + 7 > 2x + 12",
+          "expected": "x > 5",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x > 5",
+        "final_str": "x > 5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat10_01",
+          "category": "word_problems",
+          "problem": "A train travels 180 miles in 3 hours. What is its average speed in miles per hour?",
+          "expected": "60",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "60",
+        "final_str": "60",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat10_02",
+          "category": "word_problems",
+          "problem": "Alice has twice as many apples as Bob. Together they have 24 apples. How many apples does Bob have?",
+          "expected": "8",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "8",
+        "final_str": "8",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat10_03",
+          "category": "word_problems",
+          "problem": "A rectangle has a perimeter of 30 cm and a length of 9 cm. What is its width in cm?",
+          "expected": "6",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "6",
+        "final_str": "6",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat10_04",
+          "category": "word_problems",
+          "problem": "The sum of three consecutive integers is 42. What is the smallest of these integers?",
+          "expected": "13",
+          "type": "math",
+          "has_handwritten_crop": false,
+          "crop_file": null,
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "13",
+        "final_str": "13",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      }
+    ],
+    "synthetic": [
+      {
+        "case": {
+          "id": "cat1_01",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 9)/(x - 3) = 0",
+          "expected": "-3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_01_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-3",
+        "final_str": "-3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_02",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 4)/(x - 2) = 0",
+          "expected": "-2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_02_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-2",
+        "final_str": "-2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_04",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 5x + 6)/(x - 2) = 0",
+          "expected": "3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_04_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": false,
+        "fast_str": "x - 3",
+        "final_str": "x - 3",
+        "agrees": true,
+        "note": null,
+        "direction": "wrong -> same wrong"
+      },
+      {
+        "case": {
+          "id": "cat2_01",
+          "category": "domain_exclusions",
+          "problem": "1/(x - 5) = 0",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_01_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "no solution",
+        "final_str": "no solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_03",
+          "category": "domain_exclusions",
+          "problem": "sqrt(2x + 6) = x - 1",
+          "expected": "5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_03_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "2",
+        "final_str": "5",
+        "agrees": false,
+        "note": "The correct solution is x = 5; the proposed value x = 2 does not satisfy the original equation.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_01",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 5x + 6 = 0",
+          "expected": "2, 3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_01_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, x = 3",
+        "final_str": "x = 2, x = 3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_02",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 4 = 0",
+          "expected": "-2, 2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_02_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, x = -2",
+        "final_str": "x = 2, x = -2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_03",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 + 9 = 0",
+          "expected": "no real solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_03_quad_roots.png",
+          "accept": [
+            "x = 3i, x = -3i",
+            "3i, -3i",
+            "x = \\pm 3i",
+            "\\pm 3i"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "\u00b13i",
+        "final_str": "\u00b13i",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_01",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-3 * (-4) - 5",
+          "expected": "7",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat4_01_signs.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "7",
+        "final_str": "7",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_02",
+          "category": "fractions_and_decimals",
+          "problem": "(2/5)x = 10",
+          "expected": "25",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat5_02_fractions.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "25",
+        "final_str": "25",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_01",
+          "category": "absolute_value",
+          "problem": "|x - 3| = 7",
+          "expected": "-4, 10",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_01_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 10, x = -4",
+        "final_str": "x = 10, x = -4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_03",
+          "category": "absolute_value",
+          "problem": "|x + 5| = -3",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_03_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "no solution",
+        "final_str": "no solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat7_01",
+          "category": "linear_systems",
+          "problem": "x + y = 10, x - y = 2",
+          "expected": "x = 6, y = 4",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat7_01_systems.png",
+          "accept": [
+            "y = 4, x = 6"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 6, y = 4",
+        "final_str": "x = 6, y = 4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_01",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(x^3)",
+          "expected": "3x^2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat8_01_calculus.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3x^2",
+        "final_str": "3x^2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_01",
+          "category": "inequalities",
+          "problem": "2x - 4 > 6",
+          "expected": "x > 5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat9_01_inequalities.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x > 5",
+        "final_str": "x > 5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      }
+    ],
+    "handwritten": [
+      {
+        "case": {
+          "id": "cat1_01",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 9)/(x - 3) = 0",
+          "expected": "-3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_01_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "-3",
+        "final_str": "-3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_02",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 4)/(x - 2) = 0",
+          "expected": "-2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_02_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "0",
+        "final_str": "x = -2",
+        "agrees": false,
+        "note": "The correct solution to the equation is x = -2; x = 0 gives a value of 2, not 0.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat1_04",
+          "category": "extraneous_roots_from_cancelling",
+          "problem": "(x^2 - 5x + 6)/(x - 2) = 0",
+          "expected": "3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat1_04_ext_cancelling.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "3",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_01",
+          "category": "domain_exclusions",
+          "problem": "1/(x - 5) = 0",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_01_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "1/(x-5)",
+        "final_str": "No solution",
+        "agrees": false,
+        "note": "The equation 1/(x-5) = 0 has no solution because a fraction with a non-zero numerator can never equal zero.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat2_03",
+          "category": "domain_exclusions",
+          "problem": "sqrt(2x + 6) = x - 1",
+          "expected": "5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat2_03_domain_exclusion.png",
+          "accept": []
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "3",
+        "final_str": "5",
+        "agrees": false,
+        "note": "x = 3 does not satisfy the equation since sqrt(2(3)+6) = sqrt(12) != 2; the correct solution is x = 5.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_01",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 5x + 6 = 0",
+          "expected": "2, 3",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_01_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 3, x = 2",
+        "final_str": "x = 3, x = 2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_02",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 - 4 = 0",
+          "expected": "-2, 2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_02_quad_roots.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 2, x = -2",
+        "final_str": "x = 2, x = -2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat3_03",
+          "category": "quadratics_two_or_no_roots",
+          "problem": "x^2 + 9 = 0",
+          "expected": "no real solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat3_03_quad_roots.png",
+          "accept": [
+            "x = 3i, x = -3i",
+            "3i, -3i",
+            "x = \\pm 3i",
+            "\\pm 3i"
+          ]
+        },
+        "fast_pass": false,
+        "final_pass": true,
+        "fast_str": "\u00b1i*sqrt(9)",
+        "final_str": "\\pm 3i",
+        "agrees": false,
+        "note": "The proposed answer \u00b1i*sqrt(9) is unsimplified; evaluating sqrt(9) gives the final simplified answer x = \u00b13i.",
+        "direction": "wrong -> right"
+      },
+      {
+        "case": {
+          "id": "cat4_01",
+          "category": "sign_errors_and_negative_numbers",
+          "problem": "-3 * (-4) - 5",
+          "expected": "7",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat4_01_signs.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "7",
+        "final_str": "7",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat5_02",
+          "category": "fractions_and_decimals",
+          "problem": "(2/5)x = 10",
+          "expected": "25",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat5_02_fractions.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "25",
+        "final_str": "25",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_01",
+          "category": "absolute_value",
+          "problem": "|x - 3| = 7",
+          "expected": "-4, 10",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_01_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 10, x = -4",
+        "final_str": "x = 10, x = -4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat6_03",
+          "category": "absolute_value",
+          "problem": "|x + 5| = -3",
+          "expected": "no solution",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat6_03_abs_val.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "No solution",
+        "final_str": "No solution",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat7_01",
+          "category": "linear_systems",
+          "problem": "x + y = 10, x - y = 2",
+          "expected": "x = 6, y = 4",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat7_01_systems.png",
+          "accept": [
+            "y = 4, x = 6"
+          ]
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x = 6, y = 4",
+        "final_str": "x = 6, y = 4",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat8_01",
+          "category": "simple_derivatives_and_integrals",
+          "problem": "d/dx(x^3)",
+          "expected": "3x^2",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat8_01_calculus.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "3x^2",
+        "final_str": "3x^2",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      },
+      {
+        "case": {
+          "id": "cat9_01",
+          "category": "inequalities",
+          "problem": "2x - 4 > 6",
+          "expected": "x > 5",
+          "type": "math",
+          "has_handwritten_crop": true,
+          "crop_file": "cat9_01_inequalities.png",
+          "accept": []
+        },
+        "fast_pass": true,
+        "final_pass": true,
+        "fast_str": "x > 5",
+        "final_str": "x > 5",
+        "agrees": true,
+        "note": null,
+        "direction": "right -> right"
+      }
+    ]
+  }
+}
